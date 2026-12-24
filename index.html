@@ -258,7 +258,7 @@ header{padding-top:max(12px,env(safe-area-inset-top))}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
-const VER=4;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
+const VER=5;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
 // ---------- 小工具 ----------
 const $=s=>document.querySelector(s);
 const f=n=>Math.round(n*10)/10;
@@ -1678,12 +1678,22 @@ function mood(l,r){const n=l.n;if(r?.scare>0)return'scared';if(r?.annoy>0)return
   if(n.energy<22)return'sleepy';if(n.full<20&&!restDay())return'hungry';if(r?.play>0)return'playful';if(n.fun<20)return'bored';
   if(n.bond>70&&n.fun>55)return'happy';if(n.fun<45&&n.energy>55)return'playful';return'relaxed'}
 
-// ---------- 音效：全部用 WebAudio 即時合成，沒有外部檔案 ----------
+// ---------- 音效：叫聲有真實錄音的放錄音，其他用 WebAudio 即時合成 ----------
 let AC=null,MG=null;const LASTS={};
 const VOLS=[[0,'關'],[.3,'小'],[.6,'中'],[1,'大']];
 // k 音效名稱、pitch 音高倍數（小豹高、大隻低）、v 音量倍數（離鏡頭遠就小聲）
 // 震動：設定裡可以關；iPhone 的 Safari 沒有網頁震動，呼叫了也不會怎樣
 const buzz=p=>{if(S.hap!==0)navigator.vibrate?.(p)};
+// 真實錄音 bake/calls.json（產生程式 snd/calls.py）：c 是每種叫聲有哪幾段 [開始秒, 長度, 音高 Hz]，b 是一整條 mp3。第一次出聲才下載，還沒好或讀不到就用下面合成的
+// 目前是獵豹（呼嚕、低吼、哈氣）和家貓（喵）代替；噗噗聲和發情長叫還沒有能放進來的錄音
+const REC={};
+function recLoad(){fetch(bku('calls.json')).then(r=>r.ok?r.json():null).then(async j=>{if(!j)return;
+  REC.b=await AC.decodeAudioData(Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer);REC.c=j.c}).catch(()=>{})}
+// 放一段：不連續放同一段；喵用快慢把音高調到這隻雪豹的高低（家貓的喵放慢就是大貓的聲音），低吼和哈氣只跟著體型變一點，呼嚕保持每秒 24 下
+function rec(k,pitch,v,t0=0){const L=REC.c?.[k];if(!L)return false;const i=REC[k]=(L.length>1&&REC[k]!=null?REC[k]+1+Math.floor(Math.random()*(L.length-1)):Math.floor(Math.random()*L.length))%L.length,[o,d,f]=L[i];
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=REC.b;s.playbackRate.value=f?400*pitch/f:k==='purr'?1:Math.sqrt(pitch);g.gain.value=v*RECV[k];s.connect(g).connect(MG);s.start(AC.currentTime+t0,o-.03,d+.06);return true}
+// 每種錄音的大小聲：跟原本合成的一樣響；只有呼嚕放大一點，因為原本小到手機喇叭聽不見
+const RECV={mew:.13,mewlo:.05,purr:.1,growl:.22,hiss:.26};
 function sfx(k,pitch=1,v=1){if(S.mute||!S.vol||!acx())return;
   const a=AC,now=a.currentTime;if(LASTS[k]&&now-LASTS[k]<.3)return;LASTS[k]=now;MG.gain.value=S.vol;
   const J=(x,j=.08)=>x*(1+(Math.random()-.5)*2*j);pitch=J(pitch,.05);  // 每次叫都有一點點不一樣
@@ -1702,6 +1712,7 @@ function sfx(k,pitch=1,v=1){if(S.mute||!S.vol||!acx())return;
     o.type='sawtooth';at(o.frequency,f0,pitch);lf.frequency.value=J(31,.2);lg.gain.value=f0[0]*pitch*.007;lf.connect(lg).connect(o.frequency);n.buffer=sfx.nb;ng.gain.value=br;n.connect(ng);at(g.gain,amp,vv*v);
     for(const[fq,am,q]of F){const fl=a.createBiquadFilter(),fg=a.createGain();fl.type='bandpass';fl.Q.value=q;at(fl.frequency,fq,Math.sqrt(pitch));at(fg.gain,am);o.connect(fl);ng.connect(fl);fl.connect(fg).connect(g)}
     g.connect(MG);for(const x of[o,lf])x.start(t1),x.stop(t1+d+.02);n.start(t1,Math.random(),d+.02)};
+  if(k==='snarl'?rec('hiss',pitch,v*.7)&&rec('growl',pitch,v,.25):rec(k,pitch,v))return;
   switch(k){
     case'chime':tone(880,.4,'sine',.12);tone(1320,.5,'sine',.08,.08);break;
     case'buy':tone(660,.12,'triangle',.12);tone(990,.25,'triangle',.12,.1);break;
@@ -4240,7 +4251,7 @@ shop(){const ev=EVENT();let h=ev?'<div class="body" style="border-left:6px solid
   h+='<div class="chips shops">'+SHOPS.map(x=>'<button data-a="shopk" data-v="'+x[0]+'" class="'+(x===sh?'on':'')+'" style="--sc:'+x[2]+'">'+x[1]+'</button>').join('')+'</div>';
   h+='<div class="body keeper" style="border-left:6px solid '+sh[2]+'"><b>'+sh[3]+'</b>：「'+sh[4][dayOf(today())%sh[4].length]+'」<span class="sub"> · 收集 '+own+' / '+its.length+(own===its.length?' 全部買齊了！':'')+'</span></div><div class="grid">';
   for(const it of its){const lim=it.ev&&EVENTS.find(e=>e.id===it.ev),can=canBuy(it);
-    h+='<div class="item">'+img(itemPic(it.id))+'<b>'+it.n+(lim?'<span class="tagz">'+lim.n+'限定</span>':'')+(it.v===VER?'<span class="tagz">新</span>':'')+'</b><small>'+(it.slot?'服裝 · ':'家具 · ')+it.d+'</small>'+
+    h+='<div class="item">'+img(itemPic(it.id))+'<b>'+it.n+(lim?'<span class="tagz">'+lim.n+'限定</span>':'')+(it.v>=VER-1?'<span class="tagz">新</span>':'')+'</b><small>'+(it.slot?'服裝 · ':'家具 · ')+it.d+'</small>'+
       (can?'<button data-a="buy" data-v="'+it.id+'">'+fmt(it.c)+' 步'+(owns(it.id)&&it.slot?'（已有）':'')+'</button>':'<button disabled>'+(it.area&&!areaOpen(it.area)?'到 Lv'+GATES[it.area]+' 解鎖':lim?.d||'')+'</button>')+'</div>'}
   h+='</div>';
   return h},
@@ -4725,7 +4736,7 @@ const MU={i:-1,bar:0,st:0,nx:0,deg:4,bus:null,dry:null,nz:null,amb:null,bars:0};
 // 入睡計時：時間到，音樂和環境音用 20 秒慢慢淡出停下；SLP.done 時音樂不放，碰一下畫面才回來（環境音要再選一次）
 const SLP={end:0,m:0,done:false};
 const bgmOn=()=>S.bgm!==0&&!SLP.done,bgv=()=>S.bgv??.4;
-function acx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.connect(AC.destination)}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
+function acx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.connect(AC.destination);recLoad()}catch(e){return null}}if(AC.state==='suspended')AC.resume();return AC}
 // 混音：樂器 → dry → 總音量，dry 也送一份到殘響（3 秒隨機衰減的回音，聽起來像在大房間裡）
 function muBus(){const a=acx();if(!a)return null;if(MU.bus)return a;
   MU.bus=a.createGain();MU.bus.gain.value=0;MU.bus.connect(a.destination);MU.dry=a.createGain();MU.dry.connect(MU.bus);
@@ -4796,7 +4807,8 @@ document.addEventListener('input',ev=>{if(ev.target.id!=='bgv')return;S.bgv=ev.t
 const CREDITS=[
  ['製作',['企劃、試玩和所有點子：這個遊戲的主人','程式、3D 模型、動畫、音效、音樂和文字：Claude（Anthropic 的 AI 助理）']],
  ['程式庫和字型',['three.js 0.160.0（3D 繪圖，含鏡頭控制 OrbitControls）：MIT 授權','粉圓體 Huninn（字型，透過 Google Fonts 載入）：SIL Open Font License 1.1','App 版 Capacitor 9（把網頁包成 App）：MIT 授權','App 版 Android Health Connect 用戶端程式庫、Kotlin 協程程式庫：Apache 2.0 授權','App 版 iPhone 步數：系統內建的 HealthKit，不是另外附的程式庫']],
- ['音樂和音效',['背景音樂 12 首：'+BGM.map(b=>'「'+b[0]+'」').join('、')+'。全部是遊戲裡即時合成的原創曲，沒有用任何外部音樂檔','雪豹叫聲和所有音效：遊戲裡即時合成。叫聲的節奏和音高參考下面的叫聲研究']],
+ ['音樂和音效',['背景音樂 12 首：'+BGM.map(b=>'「'+b[0]+'」').join('、')+'。全部是遊戲裡即時合成的原創曲，沒有用任何外部音樂檔','雪豹的呼嚕、低吼、哈氣：獵豹的真實錄音代替。Smirnova D.S. 等人，PLOS ONE 2016，doi.org/10.1371/journal.pone.0158546 的 S1 音檔，CC BY 4.0（creativecommons.org/licenses/by/4.0），有剪輯、去雜音、調音量和音高',
+  '雪豹的喵：家貓的真實錄音，調成雪豹的高低。freesound 的 peridactyloptrix、temawas、Jeanine2012（CC0），取自 ESC-50 資料集','雪豹的噗噗聲、發情長叫和其他音效：遊戲裡即時合成。叫聲的節奏和音高參考下面的叫聲研究']],
  ['美術',['雪豹、家具、場景、衣服、明信片：造型都是自己做的','岩石、雪地、布料、木頭、皮革、稻草表面的細節：Poly Haven 的掃描貼圖（CC0，放棄著作權，可自由使用）','訪客 '+VIS.length+' 位：'+VIS.map(v=>v.n+'（'+v.sp+'）').join('、')+'。全部是原創的Q版造型','畫風參考：主人提供的一張圖庫插圖，只參考風格，遊戲裡沒有放這張圖','表情參考：Wikimedia Commons 上公開授權的動物園雪豹照片（路易斯維爾、蘇黎世、卡爾斯魯厄動物園），只用來描述表情，遊戲裡沒有放照片']],
  ['研究資料（只取事實、用自己的話寫，沒有收錄原文）',['行為：瑞典 Kolmården 動物園雪豹行為研究、野外雪豹標記行為研究、Snow Leopard Trust 的行為和母子說明、Tanganyika Wildlife Park、Akron Zoo、Granby Zoo 的豐富化介紹、Taronga 動物園香氛豐富化報導',
    '餵食和健康：北美動物園雪豹飲食研究（Translational Animal Science）、Nutrition Advisory Group 資料、舊金山動物園導覽資料、Woodland Park Zoo 部落格、歐洲動物園雪豹健康調查（Frontiers in Veterinary Science）、印度野外雪豹麻醉研究、印度圈養花豹血液參考值、Journal of Zoo and Aquarium Research、Cheyenne Mountain Zoo 部落格、AVMA 新聞',
