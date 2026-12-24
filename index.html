@@ -258,7 +258,7 @@ header{padding-top:max(12px,env(safe-area-inset-top))}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
-const VER=2;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
+const VER=3;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
 // ---------- 小工具 ----------
 const $=s=>document.querySelector(s);
 const f=n=>Math.round(n*10)/10;
@@ -654,6 +654,10 @@ PL.push(...[{x:-10.5,z:10.5,r:2.2,y:1.4,lock:'cliff'},{x:-13.2,z:13.2,r:2.4,y:2.
 // 新加的岩台：動物園建議雪豹要有好幾個高處可以看、也要有擋住視線的地方可以躲開別隻
 // 這些高岩柱同時當「視線屏障」，站在後面就看不到另一邊的雪豹
 PL.push({x:6,z:12,r:2.4,y:1.7},{x:-6,z:-18,r:2.4,y:1.9},{x:16,z:-1,r:2.2,y:1.5},{x:-15,z:6,r:2.2,y:1.1},{x:12,z:14,r:2.6,y:.9});
+// 岩壁：園區左後方貼著圍欄的一整面山壁。左邊是一階一階的山坡，右邊是要用爪子攀上去的直壁，最上面是瞭望的稜線（沿岩壁, 離園區中心, 半徑, 高）
+// 五個場地都在同一個位置，不壓到原本的岩台、大門和家具能放的地方；接在 PL 最後面，舊存檔記的岩台編號不變
+const WALA=3.84,WALL=[[-6.4,21.8,1.4,.8],[-4.6,23.2,1.5,1.6],[-2.4,24.2,1.7,2.5],[.5,24.8,1.9,3.5],[3.6,25.6,1.8,4.7],[1,27.6,2,6],[3.9,22.7,1.5,2],[6.3,22.8,1.4,.9]].map(([u,v,r,h])=>({x:Math.cos(WALA)*v-Math.sin(WALA)*u,z:Math.sin(WALA)*v+Math.cos(WALA)*u,r,h}));
+const W0=PL.push(...WALL.map(w=>({x:w.x,z:w.z,r:w.r,y:w.h,wall:1})))-WALL.length,WTOP=W0+5;
 const GR=PL[0].r;
 const AREA=k=>PL.findIndex(p=>p.lock===k&&(k!=='cliff'||p.top)),nearArea=(x,z,pad)=>PL.some(p=>p.lock&&Math.hypot(x-p.x,z-p.z)<p.r+pad),LOCKG={};
 const TER=[],TERG=new THREE.Group(),LOCKD=[];SC.add(TERG);
@@ -853,7 +857,7 @@ const PLANT={
 const PLANTS={rock:{cushion:40,grass:55,rosette:26,juniper:10},canyon:{cushion:26,grass:40,rosette:18,juniper:6},pine:{cushion:12,grass:30,rosette:8,juniper:26},meadow:{cushion:34,rosette:50,juniper:8}};
 function decoParts(h){const D=[],r=rng(h.id.length*977+13),stony=h.id==='rock'||h.id==='canyon';
   const plant=(kind,x,y,z,s)=>D.push(...PLANT[kind](MX([x,y,z],[s,s,s],[0,r()*6.283,0]),r));
-  PL.forEach((p,i)=>{if(!i||p.lock==='stream')return;const lk=!!p.lock;
+  PL.forEach((p,i)=>{if(!i||p.wall||p.lock==='stream')return;const lk=!!p.lock;
     // 草丘邊緣和腳下長一圈長短不一的草，看不出一刀切的圓邊
     if(h.id==='meadow'&&!lk)for(let k=0,n=Math.round(p.r*9);k<n;k++){const a=k/n*6.283+r()*.2,up=r()<.55,d=p.r+(up?-.12:.42)+r()*.12,s=.35+r()*.45;D.push([TUFT,MX([p.x+Math.cos(a)*d,up?p.y-.12:0,p.z+Math.sin(a)*d],[s,s*(.5+r()*.5),s],[0,r()*6,0]),['#7fb069','#8cc276','#a3d08a'][k%3]])}
     if(!stony||lk)return;
@@ -906,7 +910,7 @@ const RUGT=cvs(1024,(x,n)=>{const H=n/2,r=rng(7);const ring=(R,c)=>{x.fillStyle=
   for(let R=6;R<H;R+=7)for(let a=0,k=Math.max(8,Math.round(R*.7));a<k;a++){const t=a/k*6.283;x.fillStyle=r()<.5?'rgba(70,40,40,.13)':'rgba(255,255,255,.13)';x.fillRect(H+Math.cos(t)*R,H+Math.sin(t)*R,5,3)}});
 RUGT.colorSpace=THREE.SRGBColorSpace;const RUGM=new THREE.MeshToonMaterial({gradientMap:GRAD,map:RUGT,bumpMap:RUGT,bumpScale:2});
 // 牆的半徑：碰到還沒開放的區域就往外繞，圍成一個凹室，牆面一整圈不斷開
-const wallR=a=>{let W=GR+1;const x=Math.cos(a),z=Math.sin(a);for(const p of PL)if(p.lock){const b=p.x*x+p.z*z,R=p.r+1.3,d=R*R-(p.x*p.x+p.z*p.z-b*b);if(b>0&&d>0)W=Math.max(W,b+Math.sqrt(d))}return W},WALH=6.2,CEIL=11,ceilY=(x,z)=>lerp(CEIL,WALH,clamp(Math.hypot(x,z)/(GR+1),0,1.2));
+const wallR=a=>{let W=GR+1;const x=Math.cos(a),z=Math.sin(a);for(const p of PL)if(p.lock||p.wall){const b=p.x*x+p.z*z,R=p.r+1.3,d=R*R-(p.x*p.x+p.z*p.z-b*b);if(b>0&&d>0)W=Math.max(W,b+Math.sqrt(d))}return W},WALH=6.2,CEIL=11,ceilY=(x,z)=>lerp(CEIL,WALH,clamp(Math.hypot(x,z)/(GR+1),0,1.2));
 let ROOMW=[];
 // 每一段牆、天花板各自是一塊；鏡頭在牆外時擋住視線的那幾段牆不畫；鏡頭高到快碰到屋樑時，天花板和屋樑整個不畫，才不會橫在畫面中間（roomView）
 function roomView(c){for(const w of ROOMW)w.visible=w.userData.ceil?c.y<Math.min(ceilY(c.x,c.z)-.2,WALH-1):(c.x-w.position.x)*w.userData.nx+(c.z-w.position.z)*w.userData.nz>.3}
@@ -954,10 +958,11 @@ function bMount(h,mt){tpl('mount').then(t=>{if(!t||HAB!==h)return;const n=t.a.le
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.p,3));g.setAttribute('normal',new THREE.BufferAttribute(t.n,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(t.i,1));g.computeBoundingSphere();
   mt.geometry.dispose();mt.geometry=g})}
 function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children[0];TERG.remove(o);o.traverse(x=>{if(x.geometry&&!GEOS.has(x.geometry)&&!CRAG.includes(x.geometry)&&![...TREEG.values()].includes(x.geometry)&&x.geometry!==PEB&&x.geometry!==TUFT)x.geometry.dispose();if(x.isInstancedMesh)x.dispose()})}TER.length=0;LOCKD.length=0;BOUL.length=0;
+  for(const p of PL)if(p.wall)p.x=1e3;  // 岩壁最後才放：原本的石頭、植物排法和烘好的陰影都不會變
   PLI.forEach((i,k)=>{const L=h.L?.[k];Object.assign(PL[i],L?{x:L[0]*WK,z:L[1]*WK,r:L[2]*WK,y:L[3]}:PL0[k])});
   const add=(...a)=>a.forEach(o=>TERG.add(o));
   const gnd=new THREE.Mesh(new THREE.CylinderGeometry(GR,GR+.6,.6,64),h.warm?PLK(h.gnd,5):SNM(h.gnd,9));gnd.position.y=-.3;add(gnd);TER.push(gnd);worldAO(h,gnd);
-  PL.forEach((p,i)=>{if(!i)return;const lk=!!p.lock,sg=lk?9:h.seg,heat=h.warm&&!lk&&p.y<.7;
+  PL.forEach((p,i)=>{if(!i||p.wall)return;const lk=!!p.lock,sg=lk?9:h.seg,heat=h.warm&&!lk&&p.y<.7;
     const kind=lk||h.seg<14?'rock':h.seg===14?'stump':'grass',hex=lk?['#aeb6c4','#b9c0cc','#a5aebd'][i%3]:h.col[i%3];let col,cap;
     if(heat)[col,cap]=warmPad(p.r,p.y);
     else if(h.warm&&!lk){col=new THREE.Mesh(deckGeo(p.r,p.y,i),VTM);cap=new THREE.Mesh(new THREE.CylinderGeometry(p.r-.05,p.r-.05,.02,48),PLK(h.cap,Math.max(1,Math.round(p.r*.35))));cap.position.y=p.y-.005}
@@ -972,26 +977,42 @@ function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children
       add(dg);LOCKD.push([p,cap,dg,h.cap,Math.max(2,Math.round(p.r))])}
 });
   const R0=GR+.4;
-  {const ao=new THREE.InstancedMesh(AOG,AOM,PL.length),m4=new THREE.Matrix4();let n=0;PL.forEach((p,i)=>{if(i)ao.setMatrixAt(n++,m4.compose(new THREE.Vector3(p.x,.006,p.z),new THREE.Quaternion(),new THREE.Vector3(p.r*2.5+1,1,p.r*2.5+1)))});ao.count=n;ao.raycast=NORAY;add(ao)}
+  {const ao=new THREE.InstancedMesh(AOG,AOM,PL.length),m4=new THREE.Matrix4();let n=0;PL.forEach((p,i)=>{if(i&&!p.wall)ao.setMatrixAt(n++,m4.compose(new THREE.Vector3(p.x,.006,p.z),new THREE.Quaternion(),new THREE.Vector3(p.r*2.5+1,1,p.r*2.5+1)))});ao.count=n;ao.raycast=NORAY;add(ao)}
   // 碎石、雪簷、雪堆、植物、岩峰、雪堤：園區裡分成四塊（鏡頭看不到的那塊就不畫），圍欄外的遠景一塊
   const B={};for(const d of decoParts(h)){const x=d[1].elements[12],z=d[1].elements[14],k=Math.hypot(x,z)>GR+1?'far':Math.floor((Math.atan2(z,x)+Math.PI)/1.5708);(B[k]||(B[k]=[])).push(d)}
   for(const k in B){const dm=new THREE.Mesh(bakeC(B[k]),VTM);dm.geometry.computeBoundingSphere();dm.raycast=NORAY;add(dm)}
   FARR=h.warm?[]:farRing(h);add(...FARR);
-  ROOMW=[];if(h.warm)add(...house(h));
+  calcEdges();const bl=h.warm?[]:boulders(h),rw=rockWall(h);ROOMW=[];if(h.warm)add(...house(h));
   // 地面：小石頭、草叢（花甸多、室內沒有）、雪岩坡多幾團小雪堆
   if(!h.warm){add(scatter(PEB,140,r=>{const s=.06+r()*.12;return[[s,s*.6,s*1.2],s*.2,h.col[Math.floor(r()*3)]]}));
     add(scatter(TUFT,h.id==='meadow'?260:h.id==='pine'?160:70,r=>{const s=.5+r()*.6;return[[s,s*(.6+r()*.5),s],0,h.id==='meadow'?['#7fb069','#8cc276','#a3d08a'][Math.floor(r()*3)]:['#9db08e','#b7c4a8','#c9d3bd'][Math.floor(r()*3)]]}));
     if(h.id==='rock'||h.id==='pine')add(scatter(PEB,40,r=>{const s=.25+r()*.35;return[[s*1.6,s*.35,s],0,'#ffffff']}))}
   if(!h.warm){const mt=new THREE.Mesh(mountGeo(h),VTM);mt.raycast=NORAY;add(mt);bMount(h,mt)}
-  SC.fog.near=h.fog[0];SC.fog.far=h.fog[1];calcEdges();if(!h.warm)add(...boulders(h))}
+  SC.fog.near=h.fog[0];SC.fog.far=h.fog[1];calcEdges();
+  // 大石頭是在放岩壁之前排的（位置跟以前一樣）：剛好擋到岩壁起跳點的收起來，其他的照樣避開
+  for(let i=BOUL.length;i--;){const b=BOUL[i];if(WALL.some(w=>Math.hypot(w.x-b.x,w.z-b.z)<w.r+b.R+.9)){b.im.setMatrixAt(b.j,_fm.copy(b.m).scale(_fv.setScalar(.001)));BOUL.splice(i,1)}else for(const e of EDGES.flat()){const c=offBoul(e,b.x,b.z,b.R);if(c.length)e.c=c}}
+  add(...bl,...rw)}
+// 把岩壁放回位置，回傳要加進場景的東西：八座岩階、背後一整排岩峰、腳下的碎石。暖暖冬屋的天花板低，岩壁矮一點、不放岩峰
+function rockWall(h){const out=[],rd=rng(h.id.length*71+5),hex=h.id==='meadow'?'#a3aa9a':h.id==='pine'?'#a7a5a6':h.warm?'#b09a7c':h.col[0],cap=h.id==='meadow'||h.warm?h.cap:'#ffffff',c=new THREE.Color(),Q=[];
+  WALL.forEach((w,k)=>{const p=PL[W0+k];p.x=w.x;p.z=w.z;p.y=w.h*(h.warm?.62:1);const[a,b]=ledge(p.r,p.y,'rock',c.set(hex).multiplyScalar(.93+.1*(k%3)),k*2.3+4);
+    for(const o of[new THREE.Mesh(a,ROCKM),new THREE.Mesh(b,h.warm?TM(cap):SNM(cap,2))]){o.position.set(p.x,0,p.z);o.raycast=NORAY;out.push(o)}
+    const hit=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r,p.y+.2,24),VTM);hit.position.set(p.x,(p.y-.2)/2,p.z);hit.visible=false;out.push(hit);TER.push(hit);
+    for(let n=0;n<7;n++){const an=rd()*6.283,d=p.r+.25+rd()*.7,x=p.x+Math.cos(an)*d,z=p.z+Math.sin(an)*d,sz=.08+rd()*.16,j=hi(x,z);if(j<0||Math.hypot(x,z)>GR)continue;Q.push([SHARD,MX([x,PL[j].y+sz*.25,z],[sz*1.3,sz*.7,sz],[rd(),rd()*6,rd()]),c.set(hex).multiplyScalar(.8+rd()*.25).clone()])}});
+  if(Q.length){const m=new THREE.Mesh(bakeC(Q),VTM);m.raycast=NORAY;out.push(m)}
+  if(h.warm)return out;
+  // 圍欄外原本的樹和岩峰擋到岩壁的就收起來
+  for(const im of FARR)im.userData.o=im.userData.o.filter(o=>{if(!WALL.some(w=>Math.hypot(w.x-o.x,w.z-o.z)<w.r+2.6))return true;im.setMatrixAt(o.i,_fm.copy(o.m).scale(_fv.setScalar(.001)));return false});
+  // 背後的岩峰：四種形狀輪流，越靠中間越高，和岩階咬在一起像同一面山壁；鏡頭繞到後面時會自己縮下去
+  const I=[[],[],[],[]];[[-8.6,25.2,2,2.6],[-6.6,26.6,2.2,4],[-3.8,27.8,2.4,5.6],[-1.4,29.6,2.4,7.6],[2,30.6,2.6,9],[4.9,28.9,2.5,7.4],[7,26.6,2.2,5],[9,25,1.9,2.8]].forEach(([u,v,w,y],k)=>{const j=k%4;I[j].push([MX([Math.cos(WALA)*v-Math.sin(WALA)*u,-.3,Math.sin(WALA)*v+Math.cos(WALA)*u],[w,y/[1.5,2.3,1.9,2.8][j],w],[0,rd()*6.283,0]),w,y])});
+  I.forEach((L,j)=>{const im=new THREE.InstancedMesh(CRAG[j],ROCKM,L.length);L.forEach(([m],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,c.set(hex))});im.raycast=NORAY;im.frustumCulled=false;im.userData.o=L.map(([m,w,y],i)=>({i,x:m.elements[12],z:m.elements[14],m,r:w*.9,h:y,k:1}));FARR.push(im);out.push(im)});return out}
 // 靠在岩台邊的大石頭：讓輪廓更像真的山壁。雪豹、訪客、家具都把它當實心的障礙（BOUL），不擋住任何一條跳躍路線
 const BOUL=[],onBoul=(pl,x,z,m=0)=>BOUL.some(b=>b.on&&b.pl===pl&&(b.x-x)**2+(b.z-z)**2<(b.R+m)**2);
+const offBoul=(e,x,z,R)=>e.c.filter(({t,l})=>Math.min((t.x-x)**2+(t.z-z)**2,(l.x-x)**2+(l.z-z)**2)>(R+.5)**2);  // 離這顆石頭夠遠的起跳點和落地點
 function boulders(h){const rd=rng(h.id.length*53+3),I=[[],[],[],[]],c=new THREE.Color(),hex=h.id==='pine'?'#a7a5a6':h.id==='meadow'?'#a3aa9a':null;
-  const ok=(e,x,z,R)=>e.c.filter(({t,l})=>Math.min((t.x-x)**2+(t.z-z)**2,(l.x-x)**2+(l.z-z)**2)>(R+.5)**2);
-  PL.forEach((p,i)=>{if(!i||p.lock)return;for(let k=0,want=2+Math.round(p.r*.45);k<want*3&&want;k++){const a=rd()*6.283,R=.45+rd()*.3+p.r*.08,x=p.x+Math.cos(a)*(p.r+R*.55),z=p.z+Math.sin(a)*(p.r+R*.55),pl=hi(p.x+Math.cos(a)*(p.r+R*1.7),p.z+Math.sin(a)*(p.r+R*1.7));
+  PL.forEach((p,i)=>{if(!i||p.wall||p.lock)return;for(let k=0,want=2+Math.round(p.r*.45);k<want*3&&want;k++){const a=rd()*6.283,R=.45+rd()*.3+p.r*.08,x=p.x+Math.cos(a)*(p.r+R*.55),z=p.z+Math.sin(a)*(p.r+R*.55),pl=hi(p.x+Math.cos(a)*(p.r+R*1.7),p.z+Math.sin(a)*(p.r+R*1.7));
     // 外側那一點要在比較低的平地上，旁邊沒有別座岩台、互動區或另一顆石頭
     if(pl<0||PL[pl].y>p.y-.3||nearArea(x,z,1.2)||pl&&Math.hypot(x-PL[pl].x,z-PL[pl].z)+R>PL[pl].r-.5||BOUL.some(b=>Math.hypot(b.x-x,b.z-z)<b.R+R+1.4))continue;
-    const E=EDGES.flat().map(e=>[e,ok(e,x,z,R)]);if(E.some(([e,c])=>c.length<Math.min(3,e.c.length)))continue;for(const[e,c]of E)e.c=c;
+    const E=EDGES.flat().map(e=>[e,offBoul(e,x,z,R)]);if(E.some(([e,c])=>c.length<Math.min(3,e.c.length)))continue;for(const[e,c]of E)e.c=c;
     const v=Math.floor(rd()*4),H=(p.y-PL[pl].y)*(.45+rd()*.45),b={pl,x,z,R,on:1,v,j:I[v].length};want--;BOUL.push(b);I[v].push([MX([x,PL[pl].y-.05,z],[R,H/[1.5,2.3,1.9,2.8][v],R],[0,rd()*6.283,0]),c.set(hex||h.col[k%3]).clone()])}});
   return I.map((l,v)=>{if(!l.length)return null;const im=new THREE.InstancedMesh(CRAG[v],ROCKM,l.length);l.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,c)});im.raycast=NORAY;BOUL.forEach(b=>{if(b.v===v){b.im=im;b.m=l[b.j][0]}});return im}).filter(Boolean)}
 // 舊存檔的家具如果剛好放在石頭的位置，或擋住繞過房間的路，那顆石頭就收起來，家具不動
@@ -1009,19 +1030,24 @@ const EDGES=PL.map(()=>[]);
 function calcEdges(){for(const e of EDGES)e.length=0;
 for(let a=0;a<PL.length;a++)for(let b=0;b<PL.length;b++){if(a===b)continue;const A=PL[a],B=PL[b],up=B.y>A.y,C=up?B:A,c=[];
   for(let k=0;k<24;k++){const an=k/24*6.283,ux=Math.cos(an),uz=Math.sin(an);
-    const t=up?{x:C.x+ux*(C.r+.55),z:C.z+uz*(C.r+.55)}:{x:C.x+ux*(C.r-.5),z:C.z+uz*(C.r-.5)};
-    const l=up?{x:C.x+ux*(C.r-.6),z:C.z+uz*(C.r-.6)}:{x:C.x+ux*(C.r+.65),z:C.z+uz*(C.r+.65)};
+    // 往上跳的起跳點、往下跳的落地點離石壁一個身體遠，頭才不會插進石頭；地方太窄才近一點
+    const at=d=>({x:C.x+ux*(C.r+d),z:C.z+uz*(C.r+d)}),lo=up?a:b,f=[1.35,1,.75,.55].map(at).find(q=>walk0(lo,q.x,q.z,.15)&&clear(lo,q,at(.3)));if(!f)continue;const t=up?f:at(-.5),l=up?at(-.6):f;
     if(walk0(a,t.x,t.z,.15)&&walk0(b,l.x,l.z,.15))c.push({t,l})}
-  if(c.length)EDGES[a].push({to:b,dy:B.y-A.y,c})}
+  // 岩壁上超過一跳的高度：用爪子貼著石壁爬上去、頭朝下跑下來。貼牆的那一點上方不能有別的岩階擋著
+  const climb=(A.wall||B.wall)&&Math.abs(B.y-A.y)>1.6;
+  if(climb)for(let i=c.length;i--;){const o=up?c[i].t:c[i].l,d=Math.hypot(o.x-C.x,o.z-C.z),w=c[i].w={x:C.x+(o.x-C.x)/d*(C.r+.16),z:C.z+(o.z-C.z)/d*(C.r+.16)};if(hi(w.x,w.z)!==(up?a:b))c.splice(i,1)}
+  if(c.length)EDGES[a].push({to:b,dy:B.y-A.y,c,climb})}
 // 兩座岩台中間隔著一段空隙、高度差不多：直接從這邊邊緣飛撲到對面（雪豹最有名的動作），不用先下去再爬上來
 for(let a=1;a<PL.length;a++)for(let b=1;b<PL.length;b++){const A=PL[a],B=PL[b],d=Math.hypot(B.x-A.x,B.z-A.z),gap=d-A.r-B.r;
   if(a===b||gap<.3||gap>2.6||Math.abs(B.y-A.y)>1.4||EDGES[a].some(e=>e.to===b))continue;const c=[],an0=Math.atan2(B.z-A.z,B.x-A.x);
   for(const da of[-.3,-.15,0,.15,.3]){const an=an0+da,t={x:A.x+Math.cos(an)*(A.r-.45),z:A.z+Math.sin(an)*(A.r-.45)},bn=Math.atan2(t.z-B.z,t.x-B.x),l={x:B.x+Math.cos(bn)*(B.r-.55),z:B.z+Math.sin(bn)*(B.r-.55)};
     if(walk0(a,t.x,t.z,.15)&&walk0(b,l.x,l.z,.15))c.push({t,l})}
   if(c.length)EDGES[a].push({to:b,dy:B.y-A.y,c,gap:1})}}
+// 這一段這隻跳不跳得過去：攀爬要亞成豹以上，最多爬 4.4 公尺；鎖住的區域不能去
+const canHop=(e,st)=>!(PL[e.to].lock&&!areaOpen(PL[e.to].lock))&&(e.climb?st.i>=2&&Math.abs(e.dy)<=4.4:!(e.gap&&st.i<2)&&e.dy<=st.up&&-e.dy<=st.dn);
 // 用廣度優先找最少跳躍次數的路線；跳不上去的高度（看成長階段）不走
 function route(a,b,st){if(a===b)return[a];const prev=new Map([[a,-1]]),q=[a];
-  while(q.length){const x=q.shift();for(const e of EDGES[x]){if(prev.has(e.to)||e.gap&&st.i<2||e.dy>st.up||-e.dy>st.dn||PL[e.to].lock&&!areaOpen(PL[e.to].lock))continue;prev.set(e.to,x);
+  while(q.length){const x=q.shift();for(const e of EDGES[x]){if(prev.has(e.to)||!canHop(e,st))continue;prev.set(e.to,x);
     if(e.to===b){const r=[b];let y=x;while(y!==-1){r.unshift(y);y=prev.get(y)}return r}q.push(e.to)}}return null}
 // ---------- Blender 精修檔的位置 ----------
 // 放在 claude.ai 上時，精修檔是另外上傳的資源，網址寫在 BKU；自己架站時就讀旁邊的 bake 資料夾
@@ -1086,7 +1112,10 @@ function leoMesh([n,t,nf,s],two){const b=Uint8Array.from(atob(s),c=>c.charCodeAt
   const M={n,nf};M.p=f32(rd(Int16Array,n*3),16384);if(two)M.pc=f32(rd(Int16Array,n*3),16384);M.uv=f32(rd(Uint16Array,n*2),65535);M.ix=rd(Uint16Array,t*3);M.nr=f32(rd(Int8Array,n*3),127);if(two)M.nc=f32(rd(Int8Array,n*3),127);
   M.at={uv:new THREE.BufferAttribute(M.uv,2)};if(two){M.at.skinIndex=new THREE.BufferAttribute(M.si=rd(Uint8Array,n*4),4);M.at.skinWeight=new THREE.BufferAttribute(M.sw=rd(Uint8Array,n*4),4,true)}
   M.at.fh=new THREE.BufferAttribute(rd(Uint8Array,n),1,true);M.ao=rd(Uint8Array,n);M.ia=new THREE.BufferAttribute(M.ix,1);return M}
-const LMB=leoMesh(LEOD.body,1),LMH=leoMesh(LEOD.head);
+// 脊椎從兩節變四節：原本綁在前段（1）、後段（2）的頂點，越靠近肩膀、骨盆的部分改綁到新的胸椎（59）、骨盆（60），中間漸漸過渡，彎起來是一條弧線。身體和衣服都用這個
+function respine(I,W,p,n){for(let i=0;i<n;i++)for(const[a,b,sg]of[[1,59,1],[2,60,-1]]){let k=-1,f=-1,m=0;for(let j=0;j<4;j++){if(!W[i*4+j])f=j;else if(I[i*4+j]===a)k=j}if(k<0)continue;
+  const w=W[i*4+k],g=Math.round(w*ssm(.36,.66,p[i*3+2]*sg));if(g===w||f<0&&g>w/2)I[i*4+k]=b;else if(g&&f>=0){I[i*4+f]=b;W[i*4+f]=g;W[i*4+k]=w-g}}}
+const LMB=leoMesh(LEOD.body,1),LMH=leoMesh(LEOD.head);respine(LMB.si,LMB.sw,LMB.p,LMB.n);
 // 用共用的資料組一個幾何體；丟掉時只丟自己的部分（共用的 UV、骨頭權重留著給別隻用）
 function leoGeo(M,p,nr,G=THREE.BufferGeometry){const g=new G();g.setAttribute('position',p);g.setAttribute('normal',nr);for(const k in M.at)g.setAttribute(k,M.at[k]);g.setIndex(M.ia);return g}
 function dropG(g,own){for(const k of Object.keys(g.attributes))if(!own||!own.includes(k))g.deleteAttribute(k);if(g.index)g.setIndex(null);g.dispose()}
@@ -1227,13 +1256,13 @@ function tailShape(g,rig,S){const TN=rig.tail.length,ts=S.ts*6/TN,rad=i=>i>=TN-1
     let r=lerp(rad(i0),rad(i1),a);if(cap>0)r=re*Math.sqrt(Math.max(0,1-(cap/re)**2));const c0=s0+r0-s;if(c0>0)r=r0*Math.sqrt(Math.max(0,1-(c0/r0)**2));if(j===rings.length-1||j===0)r=0;
     const c=rig.tcol[Math.min(TN-1,Math.round(f))],und=j<rings.length-1&&f<TN-3?.75:.25;
     for(let k=0;k<=NS;k++){const t=k/NS*Math.PI*2;pos.push(Math.cos(t)*r,S.ty0+Math.sin(t)*r,S.tz0-s);const w0=ssm(-.05,-.85,Math.sin(t))*und;col.push(lerp(c.r,rig.belC.r,w0),lerp(c.g,rig.belC.g,w0),lerp(c.b,rig.belC.b,w0));uv.push(k/NS,s*3);fh.push(ssm(0,.25,s));
-      if(s<0){const w=clamp(-s/.2,0,1);si.push(3,2,0,0);sw.push(1-w,w,0,0)}else{si.push(3+i0,3+i1,0,0);sw.push(1-a,a,0,0)}}});
+      if(s<0){const w=clamp(-s/.2,0,1);si.push(3,60,0,0);sw.push(1-w,w,0,0)}else{si.push(3+i0,3+i1,0,0);sw.push(1-a,a,0,0)}}});
   for(let j=0;j<rings.length-1;j++)for(let k=0;k<NS;k++){const a=j*(NS+1)+k,b=a+NS+1;idx.push(a,b,a+1,b,b+1,a+1)}
   for(const[k,v,n]of[['position',pos,3],['color',col,3],['uv',uv,2],['skinWeight',sw,4],['fh',fh,1]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,n));
   g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setIndex(idx);seamNormals(g)}
 // 長大（換身形）時把寶寶和成年的形狀按比例混合、重新綁骨頭：先把會轉的關節歸零，算完再轉回去
-function leoSkin(rig){const S=rig.shp,J=[rig.neck,rig.neck2,...rig.legs,...rig.knees,...rig.ankles,...rig.pawJ,...rig.toeJ.flat(),rig.spF,rig.spR,rig.tail[0].parent,...rig.tail],sv=J.map(j=>j.rotation.clone()),bs=rig.bMid.scale.clone(),f=S.f;
-  for(const j of J)j.rotation.set(0,0,0);rig.bMid.scale.set(1,1,1);for(const l of rig.legs)l.scale.y=1;rig.scap.forEach(j=>j.position.set(j.userData.sd*S.tx*.26,S.ty*.9,0));
+function leoSkin(rig){const S=rig.shp,J=[rig.neck,rig.neck2,...rig.legs,...rig.knees,...rig.ankles,...rig.pawJ,...rig.toeJ.flat(),rig.spF,rig.spR,rig.spF2,rig.spR2,...rig.scap,rig.tail[0].parent,...rig.tail],sv=J.map(j=>j.rotation.clone()),bs=rig.bMid.scale.clone(),f=S.f;
+  for(const j of J)j.rotation.set(0,0,0);rig.bMid.scale.set(1,1,1);rig.legs.forEach((l,i)=>{l.scale.y=1;l.position.set(Math.sign(LEGP[i][0])*S.lx,LEG-S.h0,i<2?S.lzf:S.lzb)});rig.scap.forEach(j=>j.position.set(j.userData.sd*S.tx*.26,S.ty*.9,0));
   const g=rig.torso.geometry,M=LMB,[P,N]=rig.pn;for(let i=0;i<M.n*3;i++){P[i]=M.pc[i]+(M.p[i]-M.pc[i])*f;N[i]=M.nc[i]+(M.nr[i]-M.nc[i])*f}g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;g.computeBoundingSphere();
   for(const[c,g]of rig.cfit||[]){const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<c.n*3;i++){P.array[i]=c.pc[i]+(c.p[i]-c.pc[i])*f;N.array[i]=c.nc[i]+(c.nr[i]-c.nc[i])*f}P.needsUpdate=N.needsUpdate=true}rig.sized=1;
   tailShape(rig.tailS.geometry,rig,S);furSrc(rig.furs[1],rig.tailS.geometry);furLOD(rig);rig.root.updateMatrixWorld(true);rig.skel.calculateInverses();
@@ -1275,9 +1304,9 @@ function buildLeo(l,lv=1){const g=genes(l.seed),cot=coatOf(l.seed),tex=cot.t,coa
   const root=new THREE.Group(),body=new THREE.Group();root.add(body);root.userData.lid=l.id;
   // 身體、脖子、四條腿、腳掌是一整塊網格（以前腿和腳掌是另外接上去的膠囊和扁球，接縫看得到），跟著下面這些關節彎
   const pn=[0,1].map(()=>new Float32Array(LMB.n*3)),torso=tag(new THREE.SkinnedMesh(leoGeo(LMB,...pn.map(a=>new THREE.BufferAttribute(a,3))),coat),'body');body.add(torso);
-  // 脊椎分前後兩段：前段帶著肩膀和脖子、後段帶著屁股和尾巴。奔跑時一收一伸，像真的貓科在跑
-  const spF=J(body,0,0,0),spR=J(body,0,0,0),scap=[1,-1].map(sd=>{const j=J(spF,0,0,0);j.userData.sd=sd;return j});  // 肩胛骨：貓科的前腳只靠肌肉掛在身上，走路、潛行時肩胛骨一上一下頂起來
-  const neck=J(spF,0,.18,.5),neck2=J(neck,0,0,0),head=J(neck2,0,.17,.07);head.rotation.order='YXZ';  // 脖子兩節：抬頭時彎成一條弧線，不是一根棍子
+  // 脊椎四節：腰的前後各一節（spF、spR），再加胸椎（spF2，帶著肩胛骨和脖子）、骨盆（spR2，帶著尾巴）。奔跑時整條背一收一伸，像真的貓科在跑
+  const spF=J(body,0,0,0),spR=J(body,0,0,0),spF2=J(spF,0,0,0),spR2=J(spR,0,0,0),scap=[1,-1].map(sd=>{const j=J(spF2,0,0,0);j.userData.sd=sd;return j});  // 肩胛骨：貓科的前腳只靠肌肉掛在身上，走路、潛行時肩胛骨一上一下頂起來
+  const neck=J(spF2,0,.18,.5),neck2=J(neck,0,0,0),head=J(neck2,0,.17,.07);head.rotation.order='YXZ';  // 脖子兩節：抬頭時彎成一條弧線，不是一根棍子
   // 頭一整塊：額頭、鼻樑、眼窩、兩頰、鬍鬚墊、下巴都是雕出來的
   const hd0=tag(new THREE.Mesh(HEADG,coat),'head');head.add(hd0);const ho=nr(new THREE.Mesh(HEADG,OUTH));ho.userData.shell=1;hd0.add(ho);
   const nose=tag(new THREE.Mesh(NOSEG,PINK),'nose');nose.scale.set(.058,.04,.034);nose.position.set(0,-.058,.572);nose.rotation.x=-.12;const nh=nr(new THREE.Mesh(GEO.sB,WH));nh.scale.set(.28,.16,.1);nh.position.set(-.25,.52,.8);nose.add(nh);fine.push(nh);head.add(nose);
@@ -1301,10 +1330,10 @@ function buildLeo(l,lv=1){const g=genes(l.seed),cot=coatOf(l.seed),tex=cot.t,coa
   const knees=[],ankles=[],pawJ=[],toeJ=[],CLAW=TM('#ece6df'),legs=LEGP.map(([x,z])=>{const p=J(body,x,-.1,z),kn=J(p,0,-.2,0),an=J(kn,0,-.17,0),pj=J(an,0,-.05,0);
     toeJ.push([-.083,-.03,.03,.083].map(tx=>{tx*=Math.sign(x);const t=J(pj,tx,.015,Math.abs(tx)>.05?.07:.11),c=nr(new THREE.Mesh(CLAWG,CLAW));c.visible=false;t.add(c);t.userData.cl=c;t.userData.x=tx;return t}));knees.push(kn);ankles.push(an);pawJ.push(pj);return p});
   // 尾巴 20 節（家貓尾椎 19 到 23 節）：彎起來是一條順的弧線，甩動時像鞭子一節一節傳過去。tailM 是看不見的球，只給碰撞和貼地計算用
-  const tail=[],tailM=[],TN=20,band=mix(g.base,g.spot,.62),tipC=mix(g.base,g.spot,.85);let par=J(spR,0,.08,-.66);
+  const tail=[],tailM=[],TN=20,band=mix(g.base,g.spot,.62),tipC=mix(g.base,g.spot,.85);let par=J(spR2,0,.08,-.66);
   for(let i=0;i<TN;i++){const s=J(par,0,0,i?-.085:0),tm=nr(m('sB',g.base,[.175,.175,.175],[0,0,-.03],0,false));tm.visible=false;tailM.push(tm);s.add(tm);tail.push(s);par=s}
   // 骨頭：身體中段（呼吸用，單獨一根）和上面的關節。順序要跟 b/leo.js 裡記的一樣
-  const bMid=new THREE.Bone();body.add(bMid);const skel=new THREE.Skeleton([bMid,spF,spR,...tail,neck,neck2,...legs.flatMap((p,i)=>[p,knees[i],ankles[i],pawJ[i]]),...toeJ.flat(),...scap]);
+  const bMid=new THREE.Bone();body.add(bMid);const skel=new THREE.Skeleton([bMid,spF,spR,...tail,neck,neck2,...legs.flatMap((p,i)=>[p,knees[i],ankles[i],pawJ[i]]),...toeJ.flat(),...scap,spF2,spR2]);
   const tmat=furNM(fur(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD})),3,1,.6),tailS=tag(new THREE.SkinnedMesh(new THREE.BufferGeometry(),tmat),'tail');body.add(tailS);
   const tcol=[...Array(TN)].map((_,i)=>new THREE.Color(i>=TN-3?tipC:(Math.floor(i*12/TN)>>1)%2?band:g.base)),belC=new THREE.Color(mix(g.belly,'#ffffff',.35));
   const furs=[furShell(1,torso.geometry,furMat({map:tex},7,7,.075),LMB.nf),furShell(1,tailS.geometry,furMat({vertexColors:true},3,1,.06)),furShell(0,HEADG,furMat({map:tex},9,9,.075),LMH.nf)];
@@ -1313,9 +1342,9 @@ function buildLeo(l,lv=1){const g=genes(l.seed),cot=coatOf(l.seed),tex=cot.t,coa
   for(const me of[torso,tailS]){const o=nr(new THREE.SkinnedMesh(me.geometry,OUTL));o.userData.shell=1;me.add(o);skins.push(o);fine.push(o)}fine.push(ho);for(const o of skins)o.frustumCulled=false;
   // 衣服的掛點：帽子跟著頭（頭轉帽子也轉、寶寶頭大帽子也大）；項圈類套在脖子上；背上的東西貼著背
   const anc={hat:J(head,0,.39,-.02),neck:J(neck,0,0,0),back:J(body,0,.42,-.15)};
-  const joints=[body,spF,spR,neck,neck2,head,jaw,tongue,...ears,...whis,...wpv.map(w=>w[0]),...scap,...legs,...knees,...ankles,...pawJ,...toeJ.flat(),...tail,...eyes.map(o=>o.g),...brows];
+  const joints=[body,spF,spR,spF2,spR2,neck,neck2,head,jaw,tongue,...ears,...whis,...wpv.map(w=>w[0]),...scap,...legs,...knees,...ankles,...pawJ,...toeJ.flat(),...tail,...eyes.map(o=>o.g),...brows];
   const sh=nr(new THREE.Mesh(GEO.pl,SHM));sh.rotation.x=-Math.PI/2;
-  const rig={root,body,torso,pn,tailS,skel,skins,bMid,tcol,belC,spF,spR,scap,toeJ,tailM,neck,neck2,head,hd0,jaw,tongue,nose,brows,wpv,knees,ankles,pawJ,joints,mouth,ears,eyes,whis,wrin,furs,pk:1,fz:1,rip:0,legs,tail,anc,sh,fine,shp:SHC,lv:-1,bp:Math.random()*4,eye:'',mo:'w',
+  const rig={root,body,torso,pn,tailS,skel,skins,bMid,tcol,belC,spF,spR,spF2,spR2,scap,toeJ,tailM,neck,neck2,head,hd0,jaw,tongue,nose,brows,wpv,knees,ankles,pawJ,joints,mouth,ears,eyes,whis,wrin,furs,pk:1,fz:1,rip:0,legs,tail,anc,sh,fine,shp:SHC,lv:-1,bp:Math.random()*4,eye:'',mo:'w',
     dispose(){this.dead=1;for(const[,g]of this.cfit)dropG(g,['position','normal']);cot.n--;BODYM.splice(BODYM.indexOf(coat),1);for(const q of[coat,tmat,...ears.map(e=>e.children[0].material),...eyes.flatMap(o=>[o.lid.material])])q.dispose();for(const f of furs){dropG(f.geometry,f===furs[1]?null:['fh']);f.material.alphaMap.dispose();f.material.dispose()}dropG(torso.geometry,['position','normal']);tailS.geometry.dispose();eg.dispose();skel.dispose()}};
   setLOD(rig,lv);dress(rig,l);return rig}
 // ---------- 布料、木頭、皮革的細節圖層 ----------
@@ -1344,7 +1373,7 @@ const CLD={},CLM=new Map();let CLR=0;
 const cloMat=([, ,c,n,k,t])=>{const key=[c,n,k,t].join();if(!CLM.has(key)){const o={color:c,side:THREE.DoubleSide};CLM.set(key,layer(t?new THREE.MeshPhongMaterial({...o,specular:'#fff3dc',shininess:t===2?120:70,...(t===2?{transparent:true,opacity:.62}:{})}):new THREE.MeshToonMaterial({...o,gradientMap:GRAD}),n,k,true))}return CLM.get(key)};
 function clothOf(id){return CLD[id]||=fetch(bku('cloth_'+id+'.json')).then(r=>r.ok?r.json():null).then(j=>{if(!j?.b)return null;const b=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer,n=j.n;let o=0;const rd=(A,k)=>{const a=new A(b,o,k);o+=a.byteLength;return a},f32=(a,d)=>Float32Array.from(a,v=>v/d);
     const c={n,hd:j.hd,g:j.g,p:f32(rd(Int16Array,n*3),12000)};if(!j.hd)c.pc=f32(rd(Int16Array,n*3),12000);const at=c.at={uv:new THREE.BufferAttribute(f32(rd(Int16Array,n*2),4000),2)};c.ix=new THREE.BufferAttribute(rd(Uint16Array,j.t*3),1);c.fi=rd(Uint16Array,j.nf);
-    c.nr=f32(rd(Int8Array,n*3),127);if(!j.hd){c.nc=f32(rd(Int8Array,n*3),127);at.skinIndex=new THREE.BufferAttribute(rd(Uint8Array,n*4),4);at.skinWeight=new THREE.BufferAttribute(rd(Uint8Array,n*4),4,true)}
+    c.nr=f32(rd(Int8Array,n*3),127);if(!j.hd){c.nc=f32(rd(Int8Array,n*3),127);at.skinIndex=new THREE.BufferAttribute(rd(Uint8Array,n*4),4);at.skinWeight=new THREE.BufferAttribute(rd(Uint8Array,n*4),4,true);respine(at.skinIndex.array,at.skinWeight.array,c.p,n)}
     at.cao=new THREE.BufferAttribute(rd(Uint8Array,n),1,true);at.csw=new THREE.BufferAttribute(rd(Uint8Array,n),1,true);c.ff=rd(Uint8Array,j.nf);
     // 站著的樣子（帽子、圖示用）
     c.geo=cloGeo(c,new THREE.BufferAttribute(c.p,3),new THREE.BufferAttribute(c.nr,3));
@@ -1371,11 +1400,12 @@ const SHC={tx:.5,ty:.44,tz:.72,h0:.55,lx:.25,lzf:.42,lzb:-.4,ny:.18,nz:.5,hy:.34
       SHA={tx:.36,ty:.33,tz:.85,h0:.52,lx:.21,lzf:.58,lzb:-.56,ny:.14,nz:.74,hy:.2,hz:.2,ty0:.12,tz0:-.84,ts:.3,tr:.168,tl:.22,pw:1.2,ry:.33,bp:.03,ex:.345,ey:.33},SHF=[0,.35,.75,1];
 // 尾巴：成年 6 節 × .27 ≈ 1.6，約是頭加身體長的 80%，落在野外量到的 75–90% 之間
 function shapeOf(st){const f=st.i<3?lerp(SHF[st.i],SHF[st.i+1],st.k*.6):1,o={f};for(const k in SHC)o[k]=lerp(SHC[k],SHA[k],f);return o}
+const SP1=.3,SP2=.62;  // 脊椎關節離身體中心多遠（佔半個身長的比例）
 function sizeUp(rig,st){const S=shapeOf(st);rig.shp=S;rig.root.scale.setScalar(st.s);rig.head.scale.setScalar(st.h);
-  const fz=S.tz*.35;rig.spF.position.z=fz;rig.spR.position.z=-fz;  // 脊椎前後兩個關節在身體前後三分之一
-  rig.neck.position.set(0,S.ny,S.nz-fz);rig.neck2.position.set(0,S.hy/2,S.hz/2);rig.head.position.set(0,S.hy/2,S.hz/2);
+  const fz=S.tz*SP1,f2=S.tz*SP2;rig.spF.position.z=fz;rig.spR.position.z=-fz;rig.spF2.position.z=f2-fz;rig.spR2.position.z=fz-f2;  // 脊椎四個關節排在身體前後
+  rig.neck.position.set(0,S.ny,S.nz-f2);rig.neck2.position.set(0,S.hy/2,S.hz/2);rig.head.position.set(0,S.hy/2,S.hz/2);
   rig.legs.forEach((lg,i)=>lg.position.set(Math.sign(LEGP[i][0])*S.lx,LEG-S.h0,i<2?S.lzf:S.lzb));for(const tj of rig.toeJ)for(const t of tj)t.position.x=t.userData.x*S.pw;
-  const TN=rig.tail.length,ts=S.ts*6/TN;rig.tail[0].parent.position.set(0,S.ty0,S.tz0+fz);rig.tail.forEach((sg,i)=>{if(i)sg.position.z=-ts;const tm=rig.tailM[i],last=i===TN-1,r=last?S.tr*1.25:S.tr*(1-i/TN*.18);tm.scale.set(r,r,last?r:S.tl*.62);tm.position.z=-ts*.35});
+  const TN=rig.tail.length,ts=S.ts*6/TN;rig.tail[0].parent.position.set(0,S.ty0,S.tz0+f2);rig.tail.forEach((sg,i)=>{if(i)sg.position.z=-ts;const tm=rig.tailM[i],last=i===TN-1,r=last?S.tr*1.25:S.tr*(1-i/TN*.18);tm.scale.set(r,r,last?r:S.tl*.62);tm.position.z=-ts*.35});
   rig.anc.back.position.set(0,S.ry,-.15*S.tz/.72);
   const ce=1.12-.12*S.f;for(const o of rig.eyes)o.g.scale.setScalar(ce);rig.pk=1.18-.18*S.f;rig.ears.forEach((e,i)=>{e.scale.setScalar(1.15-.15*S.f);e.position.set((i?-1:1)*S.ex,S.ey,0);e.children[0].scale.y=.15-.03*S.f});  // 寶寶眼睛更圓、瞳孔更大、耳朵更大；成年耳朵短、圓、分得比較開
   rig.fz=1.2-.2*S.f;  // 寶寶的毛比較蓬（只蓬一點，不能蓋過輪廓線）
@@ -1388,23 +1418,29 @@ function setEye(rig,e){if(rig.eye===e)return;rig.eye=e;for(const o of rig.eyes){
 // sy 脊椎左右彎（C 字形：前半身和後半身轉向相反）；eB 耳朵往後貼、eS 耳朵往兩側（飛機耳）、eF 耳朵往前、pup 瞳孔大小、sq 身體壓扁、lift 整隻離地
 // 表情：ld 眼皮（0 全開、1 閉上）、wh 鬍鬚（正的往前張、負的往後貼）、cur 上唇捲起、wr 鼻樑皺紋、chk 臉頰鼓起
 // 骨架：ar 脊椎（正的拱起把四隻腳收攏、負的拉長伸展）、tcs 尾巴反向平衡（跳躍時身體往前傾，尾巴往反方向擺）
-const P0={hy:0,pitch:0,roll:0,nP:0,hP:0,hY:0,hR:0,fl:0,fr:0,bl:0,br:0,fs:1,bs:1,tP:-.8,tC:.32,tY:0,tW:0,tws:2,eB:0,eS:0,eF:0,pup:1,sq:1,lift:0,blush:.6,ld:0,wh:0,cur:0,wr:0,chk:0,ar:0,tcs:0,sp:0,sy:0,k0:0,k1:0,k2:0,k3:0,eye:'o',mouth:'w'};
+const P0={hy:0,pitch:0,roll:0,nP:0,hP:0,hY:0,hR:0,fl:0,fr:0,bl:0,br:0,fs:1,bs:1,tP:-.8,tC:.32,tY:0,tW:0,tws:2,eB:0,eS:0,eF:0,pup:1,sq:1,lift:0,blush:.6,ld:0,wh:0,cur:0,wr:0,chk:0,ar:0,tcs:0,sp:0,sy:0,k0:0,k1:0,k2:0,k3:0,c0:1,c1:1,c2:1,c3:1,gl:0,nY:0,tm:0,tms:1,eye:'o',mouth:'w'};
+// c0–c3 四隻腳各自有沒有踩在地上（奔跑時輪流騰空）、gl 肩胛骨和腿根跟著前腳滑動多少、nY 脖子左右彎、tm 嘴巴咬住自己的尾巴（0 沒咬、1 咬住）、tms 尾巴從哪一側繞過來
 // sp 脊椎前後兩段的收縮（正的拱起、負的拉長）、k0–k3 四隻腳的膝蓋額外彎曲（走路抬腳時用）
 const JAW={o:.18,y:.42,n:.16,x:.26,g:.1,t:.12,f:.04};  // 每種嘴型下巴張開的角度
 const NUMK=Object.keys(P0).filter(k=>typeof P0[k]==='number');
+const LGV=new THREE.Vector3();
 function applyPose(rig,p,t,gc=true){const{body,legs,ears,tail}=rig;
   LAYU.value=t;LAYK.value=LOW?0:1;const S=rig.shp,az=1-.22*p.ar,pitch=p.pitch+S.bp*p.fs*p.bs;  // 成年站著時後腳比前腳長，背往屁股斜上去
   body.position.y=S.h0+p.hy+.05*p.ar;body.rotation.set(pitch,0,p.roll);
   rig.bMid.scale.set(1,p.sq*(1+.06*p.ar),1-.12*p.ar);
-  rig.neck.rotation.x=p.nP*.55;rig.neck2.rotation.x=p.nP*.45;rig.spF.rotation.x=.22*p.sp;rig.spR.rotation.x=-.22*p.sp;rig.spF.rotation.y=.45*p.sy;rig.spR.rotation.y=-.45*p.sy;if(rig.sway)rig.sway.rotation.z=Math.sin(t*2.3)*.14-p.roll*.5;  // 圍巾尾巴跟著擺
+  rig.neck.rotation.set(p.nP*.55,p.nY*.5,0);rig.neck2.rotation.set(p.nP*.45,p.nY*.5,0);for(const[j,sg]of[[rig.spF,1],[rig.spF2,1],[rig.spR,-1],[rig.spR2,-1]])j.rotation.set(sg*.13*p.sp,sg*.225*p.sy,0);if(rig.sway)rig.sway.rotation.z=Math.sin(t*2.3)*.14-p.roll*.5;  // 圍巾尾巴跟著擺
   rig.head.rotation.set(p.hP,p.hY,p.hR);
   const c=Math.cos(pitch),s=Math.sin(pitch);
   // 腿：踩地的腳要剛好碰到地。差一點點就把腿伸縮一點（站著呼吸時膝蓋不會一直彎）；地比較近就用大腿、小腿兩節骨頭的長度算膝蓋彎的角度（前腳肘往後、後腳膝往前）
-  legs.forEach((lg,i)=>{const fr=i<2,sg=fr?-1:1,pl=fr?p.fs:p.bs,z=(fr?S.lzf:S.lzb)*az,wy=S.h0+p.hy+.05*p.ar-(S.h0-LEG)*c-z*s,base=[p.fl,p.fr,p.bl,p.br][i],kf=p['k'+i];
+  legs.forEach((lg,i)=>{const fr=i<2,sg=fr?-1:1,pl=(fr?p.fs:p.bs)*p['c'+i],base=[p.fl,p.fr,p.bl,p.br][i],kf=p['k'+i];
+    // 肩膀、髖部跟著脊椎走：背一拱，後腳就能踩到肚子底下；前腳往前伸時，肩胛骨帶著腿根一起往前滑
+    LGV.set(Math.sign(LEGP[i][0])*S.lx,LEG-S.h0,fr?S.lzf*az:S.lzb*az);for(const[j,q]of fr?[[rig.spF2,SP2],[rig.spF,SP1]]:[[rig.spR2,-SP2],[rig.spR,-SP1]]){const d=q*S.tz;LGV.z-=d;LGV.applyEuler(j.rotation);LGV.z+=d}
+    const gl=(rig.gl??=[0,0,0,0])[i]=-p.gl*Math.sin(clamp(base,-1.2,1.2))*(fr?.09:.03);LGV.z+=gl;const z=LGV.z,wy=S.h0+p.hy+.05*p.ar+LGV.y*c-z*s;lg.position.x=LGV.x;lg.position.y=LGV.y;
     const rr=lerp(1,clamp(wy/LEG,.3,1.7),pl);let a=base-pl*pitch,kr=0;
     if(rr>=.93)lg.scale.y=rr;else{lg.scale.y=.93;const d=Math.max(.1,.515*rr/.93-.095),A=.2,B=.22,gm=Math.acos(clamp((A*A+B*B-d*d)/(2*A*B),-1,1)),al=Math.acos(clamp((A*A+d*d-B*B)/(2*A*d),-1,1));a-=sg*al;kr=sg*(Math.PI-gm)}
     kr+=sg*kf;const an=-sg*kf*.6;lg.position.z=z;lg.rotation.x=a;rig.knees[i].rotation.x=kr;rig.ankles[i].rotation.x=an;
-    rig.pawJ[i].rotation.x=pl>.5||base<-1.1?-(a+pitch+kr+an):0});  // 踩地或趴著時腳掌平貼地面
+    // 踩地或趴著時腳掌平貼地面；往後蹬到底時腳跟先離地、腳趾留在地上推
+    const hl=p.gl*pl*clamp((base-.15)*1.1,0,.4);rig.pawJ[i].rotation.x=pl>.5||base<-1.1?hl-(a+pitch+kr+an):0;(rig.push??=[0,0,0,0])[i]=hl});
   ears.forEach((e,i)=>{const sd=i?-1:1;e.rotation.set(p.eF*.3-p.eB*1.1,0,-sd*(.22+p.eS*.9+p.eB*.35))});
   const TN=tail.length,hf=6/TN;tail.forEach((sg,i)=>{const w=p.tW*Math.sin(t*p.tws+i*.7*hf)*(.25+i*.12*hf)*hf;if(i===0)sg.rotation.set(p.tP-pitch*p.tcs,p.tY*.4+w,0);else sg.rotation.set(p.tC*hf,p.tY*hf+w,0)});
   rig.jaw.rotation.x=(JAW[p.mouth]||0)+(p.mouth==='f'?.08*Math.max(0,Math.sin(t*9)):0);rig.tongue.visible=p.mouth==='t';rig.tongue.position.z=.16;
@@ -1424,7 +1460,22 @@ function applyPose(rig,p,t,gc=true){const{body,legs,ears,tail}=rig;
   rig.mouth.position.y=MO[1]+.015*p.cur;
   // 毛：寶寶殼層比較厚；被手摸、梳的時候毛被壓下去一波一波；平常隨呼吸、風輕輕動
   rig.rip=Math.max(0,rig.rip-.02);const fk=rig.fz*(1+.03*Math.sin(t*2.1)-.3*rig.rip*(.5+.5*Math.sin(t*9)));for(const f of rig.furs)f.material.userData.uK.value=fk
-  if(gc)ground(rig,p);tailSolve(rig)}
+  if(gc)ground(rig,p);if(p.tm>.01)tailBite(rig,p);else{tailLen(rig,1);tailSolve(rig)}}
+// 咬尾巴：從尾巴根到嘴巴畫一條繞過身體側面的弧線，弧線往外鼓多少用尾巴的長度算，每一節尾巴照著弧線轉。這樣尾巴一定剛好到嘴裡，走路時也不會分開；最後兩節從嘴邊垂下來
+// 尾巴的毛很蓬、骨頭短，叼著的時候整條拉直一點（最多長 28%），放下就縮回來
+const tailLen=(rig,k)=>{const L=rig.shp.ts*6/rig.tail.length*k;if(rig.tail[1].position.z!==-L)rig.tail.forEach((j,i)=>{if(i)j.position.z=-L});return L};
+const TBV=[...Array(8)].map(()=>new THREE.Vector3()),TBQ=new THREE.Quaternion(),TBR=new THREE.Quaternion(),TBK=18;
+function tailBite(rig,p){const[A,B,C,D,a,b,d,x]=TBV,tl=rig.tail,sc=rig.root.scale.y,k=Math.min(1,p.tm),L=tailLen(rig,1+.28*k)*sc,sd=p.tms;rig.root.updateMatrixWorld(true);
+  tl[0].getWorldPosition(A);rig.head.localToWorld(D.set(0,-.285,.48));x.set(sd,0,0).applyQuaternion(rig.root.quaternion);a.set(0,0,1).applyQuaternion(rig.root.quaternion);
+  const pt=(o,t)=>{const u=1-t;return o.set(0,0,0).addScaledVector(A,u*u*u).addScaledVector(B,3*u*u*t).addScaledVector(C,3*u*t*t).addScaledVector(D,t*t*t)};
+  const set=w=>{B.copy(A).addScaledVector(x,w).addScaledVector(a,-.3*sc);C.copy(D).addScaledVector(x,w*.9).addScaledVector(a,-.25*sc);B.y+=.45*sc*rig.shp.f;C.y+=.3*sc*rig.shp.f};  // 中間往上拱一點，像一道拱門；寶寶尾巴短，拱不起來
+  // 沿著弧線一節一節量過去，回傳走完 TBK 節時離嘴巴還差多少（正的是尾巴太長，要再往外鼓）
+  const walk=fn=>{let t=0;b.copy(A);for(let i=0;i<TBK;i++){let e=t;do{e+=.01;pt(d,e)}while(e<1&&d.distanceTo(b)<L);if(e>=1&&i<TBK-1)return(TBK-i)*L-d.distanceTo(b);t=e;fn?.(i,d);b.copy(d)}return-d.distanceTo(D)};
+  let lo=0,hi=1.6*sc;for(let k=0;k<12;k++){const m=(lo+hi)/2;set(m);if(walk()>0)lo=m;else hi=m}set(hi);rig.tbW=hi/sc;
+  let par=tl[0].parent.getWorldQuaternion(new THREE.Quaternion()),prev=A.clone();
+  const aim=(i,to)=>{const j=tl[i];C2V.copy(to).sub(prev).normalize().applyQuaternion(TBR.copy(par).invert());TBQ.setFromUnitVectors(TBZ,C2V);j.quaternion.slerp(TBQ,k);par.multiply(j.quaternion);prev.add(C2V.set(0,0,-L).applyQuaternion(par))};
+  walk((i,q)=>aim(i,q));for(let i=TBK;i<tl.length;i++){d.copy(prev).addScaledVector(x,-L*.8).add(C2V.set(0,-L,0));aim(i,d)}}
+const C2V=new THREE.Vector3(),TBZ=new THREE.Vector3(0,0,-1);
 // 尾巴碰到家具或別隻雪豹：從根部往尾尖一節一節檢查，穿進去就把前一節往旁邊或往上轉，挑穿得最少的方向
 const TV2=new THREE.Vector3();
 // 每節最多往上翹 0.6、往旁邊轉 0.9（大約 35°、50°）：擠在一堆裡也不會整條尾巴直直豎起來
@@ -1495,10 +1546,10 @@ function secMo(rig,dt,T,r){if(!rig.sec)secInit(rig);dt=Math.min(dt,.05);if(dt<=0
   rig.bMid.scale.x*=1+.02*br;  // 呼吸：身體中段一起一伏
   // 新加的關節（applyPose 不管它們）：肩胛骨、腳趾、爪子、耳朵轉向
   const P=r?.p||{},Sh=rig.shp,crouch=Math.min(.05,Math.max(0,-(P.hy||0)*.5));
-  rig.scap.forEach((j,i)=>j.position.set(j.userData.sd*Sh.tx*.26,Sh.ty*.9+crouch+.03*mv*Math.min(1,Math.max(0,rig.legs[i].rotation.x*2)),0));  // 低身潛行、趴著時肩胛骨聳起；走路時踩地那一側頂高
+  rig.scap.forEach((j,i)=>{j.position.set(j.userData.sd*Sh.tx*.26,Sh.ty*.9+crouch+.03*mv*Math.min(1,Math.max(0,rig.legs[i].rotation.x*2)),rig.gl[i]);j.rotation.x=-rig.gl[i]*2.2});  // 低身潛行、趴著時肩胛骨聳起；走路時踩地那一側頂高
   const spread=a==='knead'?.28*Math.max(0,Math.sin(T*6)):/land|pounce|jump|leap|climb/.test(a)?.3:.06*mv,curl=slow?.35:0,ext=/scratch|climb|land|pounce|swat|bat|hiss|reach|grip/.test(a)?1:0;
   rig.ce=(rig.ce||0)+(ext-(rig.ce||0))*(1-Math.exp(-dt*8));  // 爪子伸縮：抓、爬、落地時伸出來，其他時候收在肉裡
-  rig.toeJ.forEach(tj=>tj.forEach(t=>{const c=t.userData.cl;t.rotation.set(curl,spread*t.userData.x/.075,0);c.visible=rig.lv>1&&rig.ce>.08;c.scale.setScalar(Math.max(.01,rig.ce))}));
+  rig.toeJ.forEach((tj,k)=>tj.forEach(t=>{const c=t.userData.cl;t.rotation.set(curl-rig.push[k],spread*t.userData.x/.075,0);c.visible=rig.lv>1&&rig.ce>.08;c.scale.setScalar(Math.max(.01,rig.ce))}));
   const ES=rig.esw||(rig.esw={t:0,y:[0,0],ty:[0,0]});ES.t-=dt;if(ES.t<=0){const al=(P.eS||0)>.4;ES.t=(al?.8:2)+Math.random()*(al?1.5:4)*(slow?2:1);const both=Math.random()<.45;ES.ty=[0,1].map(()=>both?0:(Math.random()-.35)*.9)}
   rig.ears.forEach((e,i)=>{ES.y[i]+=(ES.ty[i]-ES.y[i])*(1-Math.exp(-dt*9));addR(e,'y',(i?-1:1)*ES.y[i])});  // 耳朵各自轉向聲音（貓一隻耳朵有十幾條肌肉，可以分開轉）
   // 耳朵抽一下：兩隻各抽各的，下雪時比較常（雪花掉在耳朵上）；聞東西的時候鼻子一動一動
@@ -1563,7 +1614,7 @@ const EXPR={
 // 每個動作預設的表情；沒有對應就看心情（MEX）
 const EXA={sunbathe:'sunup',lounge:'chinrest',sphinx:'chinrest',knead:'squint',pet:'squint',chinup:'squint',cheek:'rubface',scritch:'squint',stroke:'squint',arch:'squint',belly:'squint',
   rub:'rubface',mark:'rubface',chuff:'chuff',sniff:'curious',watch:'alert',freeze:'alert',stalk:'stalk',crouch:'stalk',wiggle:'stalk',flehmen:'flehmen',yawn:'yawn',groom:'groom',lick:'groom',
-  eat:'eat',feast:'eat',tear:'eat',chew:'eat',scratch:'scratchup',reach:'lookup',bat:'play',hugtoy:'play',boxhead:'play',tailchase:'play',snowplay:'play',wrestle:'roughplay',nibble:'play',
+  eat:'eat',feast:'eat',tear:'eat',chew:'eat',scratch:'scratchup',reach:'lookup',bat:'play',hugtoy:'play',boxhead:'play',tailchase:'play',tailbite:'play',tailwalk:'play',snowplay:'play',wrestle:'roughplay',nibble:'play',
   mew:'call',yowl:'call',hiss:'hiss',swat:'impatient',sulk:'impatient',tailflick:'impatient',startle:'uneasy'},
   MEX={sleepy:'drowsy',curious:'curious',alert:'alert',annoyed:'impatient',scared:'uneasy'};
 function faceOn(tp,r,a,night){const x=r.ex&&r.ex.t>0?r.ex.n:EXA[a]||MEX[r.md],e=EXPR[x];
@@ -1661,18 +1712,22 @@ function answerChuff(r){for(const o of LEO.values()){if(o===r||o.gone||asleep(o)
 const SIT={hy:-.13,pitch:-.62,bl:-1.3,br:-1.3,bs:0,tP:-1.2,tC:.2,tY:.6};
 const SPH={hy:-.33,fl:-1.45,fr:-1.45,bl:-1.35,br:-1.35,fs:0,bs:0,sq:.95,tP:-1.2,tC:.1,tY:.7};
 const SN=Math.sin;
+// 咬尾巴時身體要彎多少：從哪一側繞看牠自己（每隻固定一邊）；寶寶身體短、頭大，要彎多一點
+const bendTo=r=>{const sd=r.k>.5?1:-1,f=r.rig?.shp.f??1;return{tm:1,tms:sd,sy:sd*lerp(1.1,.75,f),nY:sd*lerp(.95,.6,f),hY:sd*lerp(.8,.55,f)}};
 const YOWL=(t,r)=>({hy:-.13,pitch:-.62,bl:-1.3,br:-1.3,bs:0,tP:-1.2,tC:.2,tY:.6,nP:-.3,hP:-.5,mouth:SN(t*2.2)>-.3?'o':'w',eye:'h',eF:.3});  // 坐著抬頭長叫
-// 疾奔（轉圈式跑法，大貓真正的跑法）：落地順序 左後→右後→右前→左前，四隻腳錯開；
-// 後腳收到肚子底下時脊椎拱起（sp 正），前腳伸出去時脊椎拉長（sp 負）；中間有一小段四腳騰空。頭保持穩定，尾巴反向擺動平衡
-const GAL=[.6,.5,0,.1];
-function GALLOP(r,k){const a=r.ph*.55,P=6.2832,o={};GAL.forEach((ph,i)=>{const q=a-P*ph;o[['fl','fr','bl','br'][i]]=(i<2?1:.95)*SN(q)*(1+k*.1);o['k'+i]=Math.max(0,-Math.cos(q))*(i<2?.9:.7)});
-  return{...o,sp:-.75*SN(a+.35),sy:.04*SN(a),roll:.02*SN(a),pitch:.07*Math.cos(a),hy:.05+.055*Math.max(0,SN(2*a+.8)),nP:.12,hP:-.08-.08*SN(a),tP:-.35+.22*SN(a+1.2),tC:.08,tcs:.4,eB:.45,fs:.7,bs:.7}}
+// 疾奔（轉圈式跑法，大貓真正的跑法）：落地順序 左後→右後→（騰空、身體拉到最長）→右前→左前→（騰空、身體縮起來），一輪跑 1.9 個身長單位
+// 每隻腳踩在地上約四分之一輪，那段時間往後掃的速度剛好等於前進的速度，腳不會在地上滑；其他時間折起來往前帶。依據：獵豹實測（Kamimura 等，CC BY）有兩段騰空、脊椎一伸一縮、身體前後傾約 11 度
+const FALL=[.6,.5,0,.1],TAU=6.2832;
+function footfall(f,d,A,K){f=((f%1)+1)%1;if(f<d)return[A*(2*f/d-1),.12,1];const w=(f-d)/(1-d),b=(m,s)=>Math.exp(-(((w-m)/s)**2));return[A*Math.cos(Math.PI*w)+.55*b(.15,.12)-.7*b(.74,.15),K*b(.45,.2),0]}  // 剛離地往後蹬直、中間折起來往前帶、最後伸到最前面再收回來踩下去
+function GALLOP(r,k){const f=r.ph*.55/TAU,g=clamp((r.v||4.5)/5,.55,1.1),o={};FALL.forEach((d,i)=>{const[a,n,c]=footfall(f-d,.25,.52+.05*k,i<2?1.25:.95);o[['fl','fr','bl','br'][i]]=a;o['k'+i]=n;o['c'+i]=c});
+  const s=Math.cos(TAU*(f-.43)),u=Math.cos(TAU*(f-.62));  // s：1 是後腳蹬完、身體最長的那一刻，-1 是縮到最短；u：1 是前腳落地、身體往前傾
+  return{...o,gl:1,sp:-(s>0?1.1:1.8)*s*g,pitch:.1*u*g,hy:-.045+.05*Math.cos(2*TAU*(f-.43)),nP:.12-.05*u*g+.06*s*g,hP:-.08-.06*u*g+.05*s*g,tP:-.2+.24*Math.cos(TAU*(f-.75)),tC:.02+.05*s,tcs:.4,eB:.45}}
 const POSES={yowl:YOWL,
  stand:(t,r)=>({hY:SN(t*.45+r.k*9)*.4*(SN(t*.21+r.k)>.2?1:0)}),
  // 走路：支撐腳那一側身體微微下沉（roll），脊椎左右扭成 C 字（sy），頭往反方向穩住，尾巴慢半拍擺
- walk:(t,r)=>{const s=SN(r.ph),c=Math.cos(r.ph),a=Math.max(0,-c)*.55,b=Math.max(0,c)*.55;return{fl:s*.5,br:s*.5,fr:-s*.5,bl:-s*.5,k0:a,k3:a,k1:b,k2:b,hy:-Math.abs(c)*.03,hP:.05,sp:.06*SN(r.ph*2),roll:.035*s,sy:.12*c,hY:-.06*c,tY:.15*SN(r.ph+.9),pitch:.012*SN(r.ph*2)}},  // 往前跨的那隻腳膝蓋彎起來抬腳
+ walk:(t,r)=>{const s=SN(r.ph),c=Math.cos(r.ph),a=Math.max(0,-c)*.55,b=Math.max(0,c)*.55;return{gl:.6,fl:s*.5,br:s*.5,fr:-s*.5,bl:-s*.5,k0:a,k3:a,k1:b,k2:b,hy:-Math.abs(c)*.03,hP:.05,sp:.06*SN(r.ph*2),roll:.035*s,sy:.12*c,hY:-.06*c,tY:.15*SN(r.ph+.9),pitch:.012*SN(r.ph*2)}},  // 往前跨的那隻腳膝蓋彎起來抬腳
  // 小跑步：對角兩隻腳一起，比走路快、腳抬得高，跑完收尾時用
- trot:(t,r)=>{const s=SN(r.ph*1.3),c=Math.cos(r.ph*1.3),a=Math.max(0,-c)*.8,b=Math.max(0,c)*.8;return{fl:s*.65,br:s*.65,fr:-s*.65,bl:-s*.65,k0:a,k3:a,k1:b,k2:b,hy:.02+Math.abs(c)*.03,hP:.08-.04*c,tP:-.5,tC:.15,sp:.1*SN(r.ph*2.6),roll:.03*s,sy:.08*c,hY:-.04*c,tY:.1*SN(r.ph*1.3+.9)}},
+ trot:(t,r)=>{const s=SN(r.ph*1.3),c=Math.cos(r.ph*1.3),a=Math.max(0,-c)*.8,b=Math.max(0,c)*.8;return{gl:.8,fl:s*.65,br:s*.65,fr:-s*.65,bl:-s*.65,k0:a,k3:a,k1:b,k2:b,hy:.02+Math.abs(c)*.03,hP:.08-.04*c,tP:-.5,tC:.15,sp:.1*SN(r.ph*2.6),roll:.03*s,sy:.08*c,hY:-.04*c,tY:.1*SN(r.ph*1.3+.9)}},
  patrol:(t,r)=>({...POSES.walk(t,r),nP:.35,hP:.25,tP:-1.1,tC:.38,hy:-.05}),
  run:(t,r)=>GALLOP(r,0),
  flee:(t,r)=>({...GALLOP(r,1),eB:1,tP:-1,tC:.25,mouth:'w'}),  // 被追：耳朵貼平、尾巴夾低拼命跑
@@ -1720,7 +1775,18 @@ const POSES={yowl:YOWL,
  crouch:(t,r)=>({hy:-.2,pitch:-.08,nP:.3,hP:-.15,eF:1,pup:1.5,tP:-1.1,tC:.05,tW:.25,tws:8}),
  wiggle:(t,r)=>({hy:-.22,pitch:-.12,roll:SN(t*14)*.08,nP:.3,hP:-.15,eF:1,pup:1.6,tP:-.3,tC:0,tW:.3,tws:12}),
  freeze:(t,r)=>({hy:-.05,eF:1,pup:1.5,tP:-.9,tC:.1,tW:0}),
- tailchase:(t,r)=>({hy:-.1,hY:-.7,sy:-.55,nP:.2,tY:.5,tC:.15,pup:1.5,fl:SN(t*12)*.4,fr:-SN(t*12)*.4}),
+ // 追尾巴：身體捲成一圈，頭往尾巴那邊伸，一直差一點點咬不到
+ tailchase:(t,r)=>({hy:-.1,nY:-.7,hY:-.6,sy:-.95,nP:.2,tY:.55,tC:.1,tP:-.5,pup:1.5,fl:SN(t*12)*.4,fr:-SN(t*12)*.4,bl:-SN(t*12)*.35,br:SN(t*12)*.35,mouth:SN(t*6)>.3?'o':'g'}),
+ // 咬自己的尾巴：坐著把尾巴繞到身體前面，咬住尾尖，兩隻前腳輪流按著、頭輕輕拉扯
+ tailbite:(t,r)=>{const b=bendTo(r);return{...SIT,...b,sy:b.sy+.08*SN(t*2.6),nP:.22+.05*SN(t*5.2),hP:.12+.06*SN(t*5.2+.6),hR:.16*SN(t*2.6)*b.tms,fl:b.tms>0?-.75-.3*SN(t*5.2):0,fr:b.tms<0?-.75-.3*SN(t*5.2):0,mouth:SN(t*5.2)>.2?'g':'w',eye:SN(t*.8)>.5?'h':'o',eF:.4,pup:1.35}},
+ // 咬著尾巴散步：身體彎成弧線、尾巴像拱門一樣從旁邊繞到嘴裡，步子小小的
+ tailwalk:(t,r)=>{const w=POSES.walk(t,r),b=bendTo(r);return{...w,...b,sy:b.sy+w.sy*.5,nP:-.05,hP:.06+.03*SN(r.ph*2),hR:.05*SN(r.ph),mouth:'g',eF:.35,pup:1.25,tY:0}},
+ // 岩壁（整隻跟著石壁立起來，見 b4 的 climb）：coil 仰頭蹲低蓄力、wclimb 前後腳交替抓著往上、haul 前腳勾住邊緣把身體撐上去、peer 在邊緣往下看、wdown 頭朝下一跳一跳往下跑，尾巴往後伸直平衡
+ coil:(t,r)=>({hy:-.2,pitch:-.2,sp:.7,nP:-.25,hP:-.35,eF:1,pup:1.5,tP:-.7,tC:.05,tW:.2,tws:9}),
+ wclimb:(t,r)=>{const s=SN(r.ph),c=Math.cos(r.ph),a=Math.max(0,-c),b=Math.max(0,c);return{gl:1,fl:-.25+s*.7,br:.1+s*.6,fr:-.25-s*.7,bl:.1-s*.6,k0:a,k3:a,k1:b,k2:b,hy:-.12,sp:.25*SN(r.ph*2),sy:.4*c,hY:-.2*c,nP:.06,hP:-.06,eF:.8,pup:1.4,tP:-.15,tC:0,tY:.25*SN(r.ph+.8)}},
+ haul:(t,r)=>{const j=clamp(r.jt||0,0,1);return{hy:-.12*(1-j),fl:lerp(-1.25,-.1,j),fr:lerp(-1.05,.1,j),fs:j,bl:.5*SN(t*20)*(1-j)-.35,br:-.5*SN(t*20)*(1-j)-.35,k2:.8*(1-j),k3:.8*(1-j),bs:j,sp:lerp(-.5,.8,SN(Math.PI*j)),nP:.12*(1-j),hP:-.05,eF:.8,tP:-.4,tC:.05,tcs:.8}},
+ peer:(t,r)=>({hy:-.14,pitch:.16,fl:-.5,fr:-.32,sp:-.3,nP:.4,hP:.2,eF:1,pup:1.45,tP:-.2,tC:.1,tW:.3,tws:4}),
+ wdown:(t,r)=>{const f=r.ph*.55/TAU,s=Math.cos(TAU*(f-.4)),[a,n,c]=footfall(f-.5,.35,.5,.8),[b,m,d]=footfall(f,.35,.45,.8);return{gl:1,fl:a-.2,fr:a-.1,bl:b,br:b+.08,k0:n,k1:n,k2:m,k3:m,c0:c,c1:c,c2:d,c3:d,hy:-.08,sp:-.6*s,nP:-.4,hP:-.6,eB:.3,eF:.3,pup:1.4,tP:.15,tC:.03,tY:.3*SN(r.ph*.8)}},
  snowplay:(t,r)=>t<2?{pitch:.45,hy:-.2,fl:-.8+SN(t*10)*.5,fr:-.8-SN(t*10)*.5,nP:.45,hP:.35,eye:'^'}:POSES.roll(t,r),
  watch:(t,r)=>({eF:1,nP:-.18,hP:-.12,tW:0,tC:.1}),
  wrestle:(t,r)=>({hy:-.1,roll:SN(t*3+r.k*6)*.9,sy:.4*SN(t*4+r.k),fl:-1.1+SN(t*9)*.5,fr:-1.1-SN(t*9)*.5,bl:-.5+SN(t*11)*.4,br:-.5-SN(t*11)*.4,fs:0,bs:0,mouth:'o',eye:SN(t*2)>0?'^':'o',eB:.3}),
@@ -1743,11 +1809,12 @@ const POSES={yowl:YOWL,
  spin:(t,r)=>({eye:'^',tP:.5,mouth:'o'}),
  // 被抓起來：小豹像被叼後頸一樣全身放軟；成年豹不開心時會扭動甩尾、耳朵後貼
  dangle:(t,r)=>{const cub=r.cub,wr=!cub&&r.grumpy,a=wr?SN(t*12)*.6:0;return{pitch:-1.35,fs:0,bs:0,fl:1.15+a,fr:1.15-a,bl:1.25+(wr?SN(t*10)*.5:SN(t*2)*.04),br:1.25-(wr?SN(t*10)*.5:0),hP:1.1,tP:wr?-.2:0,tC:wr?.1:.02,tW:wr?.9:0,tws:9,eB:wr?1:.35,eS:0,eF:0,eye:wr?'o':'h',mouth:wr&&SN(t*2)>.4?'x':'w',roll:wr?SN(t*6)*.3:SN(t*1.5)*.06,pup:wr?.7:1}},
- // 跳躍空中分三段：後腳蹬直推出去 → 身體拉長、前腳往前伸、後腳往後伸 → 前腳往下搆、背拱起準備著地；尾巴往反方向擺保持平衡
- air:(t,r)=>{const j=clamp(r.jt||0,0,1);if(j<.18){const k=j/.18;return{pitch:lerp(-.3,-.5,k),ar:lerp(.4,-.6,k),fl:-.6,fr:-.5,bl:lerp(.2,1.1,k),br:lerp(.3,1.2,k),fs:0,bs:0,tP:-.6,tcs:1,eF:.6,pup:1.4}}
-  if(j<.62)return{pitch:-.15,ar:-1,fl:-1.35,fr:-1.25,bl:1.15,br:1.2,fs:0,bs:0,tP:-.35,tC:.05,tcs:1.2,eF:.7,pup:1.5};
-  const k=(j-.62)/.38;return{pitch:lerp(-.15,.38,k),ar:lerp(-.6,.4,k),fl:lerp(-1.1,-.5,k),fr:lerp(-1,-.45,k),bl:lerp(.9,-.6,k),br:lerp(.9,-.5,k),fs:0,bs:0,tP:lerp(-.3,.1,k),tcs:1.4,eF:.6}},
- land:(t,r)=>{const k=Math.max(0,1-t*3);return{sq:.82+(1-k)*.18,hy:-.1-.08*k,pitch:.1,ar:.35*k,fl:-.2*k,fr:-.2*k}},  // 前腳先著地，身體壓扁、背拱起把衝力吃掉
+ // 跳躍空中分三段：後腳蹬直推出去 → 身體拉到最長、前腳往前伸 → 脊椎拱起、後腳往前收，前腳先往下搆；尾巴往反方向擺保持平衡
+ air:(t,r)=>{const j=clamp(r.jt||0,0,1),o={fs:0,bs:0,gl:1,eF:.6,pup:1.45};if(j<.18){const k=j/.18;return{...o,pitch:lerp(-.2,-.4,k),sp:lerp(.5,-.9,k),fl:-.7-.4*k,fr:-.55-.4*k,k0:.9*(1-k),k1:.9*(1-k),bl:lerp(.2,1.1,k),br:lerp(.3,1.2,k),tP:-.6,tcs:1}}
+  if(j<.6)return{...o,pitch:-.12,sp:-1.15,ar:-.3,fl:-1.35,fr:-1.2,bl:1.15,br:1.25,tP:-.25,tC:.04,tcs:1.2};
+  const k=(j-.6)/.4;return{...o,pitch:lerp(-.12,.26,k),sp:lerp(-1.1,.9,k),fl:lerp(-1.2,-.45,k),fr:lerp(-1.05,-.3,k),bl:lerp(1,-.75,k),br:lerp(1,-.6,k),k2:.9*k,k3:.9*k,tP:lerp(-.25,.25,k),tcs:1.4}},
+ // 著地：前腳先踩、手肘彎下去吃掉衝力，屁股還翹著、背拱起來，後腳再收到肚子底下
+ land:(t,r)=>{const k=Math.max(0,1-t*3.2),q=SN(Math.PI*clamp(t*2.4,0,1));return{gl:1,sq:.88+(1-k)*.12,hy:-.12*q-.06*k,pitch:.2*k-.06*q,sp:.9*k+.4*q,fl:-.3*k,fr:-.12*k,bl:-.45*k,br:-.3*k,c2:t<.09?0:1,c3:t<.12?0:1,k2:.8*k,k3:.8*k,nP:-.15*k,hP:-.1*k,tP:-.8+.9*k}},
  // 原地往上跳：身體幾乎立起來，前腳往上拍（拍雪花、小鳥、羽毛）
  vair:(t,r)=>{const j=clamp(r.jt||0,0,1);return{pitch:-.95+j*.3,ar:-.8,fl:-2.4+SN(t*14)*.35,fr:-2.3-SN(t*14)*.35,bl:.35,br:.3,fs:0,bs:0,nP:-.3,hP:-.35,tP:-.9,tcs:.8,eF:1,pup:1.6,ld:0}},
  // 撲雪：高高拱起，頭朝下、前腳併攏插進雪裡（野外雪豹和狐狸撲雪下的獵物就是這樣）
@@ -1758,7 +1825,7 @@ const POSES={yowl:YOWL,
  nibble:(t,r)=>({...SIT,fl:-1.5+SN(t*6)*.25,fr:-1.3,nP:-.2,hP:-.25,hY:SN(t*5)*.2,hR:.35,mouth:SN(t*8)>0?'g':'w',eF:.6,pup:1.5,tW:.3,tws:5}),
  sulk:(t,r)=>({...SPH,hY:-1,eB:.6,tW:.5,tws:6,eye:'h'})};
 // 這些動作算休息（回體力）、這些算玩（加心情）
-const RESTA=new Set(['sleep','sphinx','lounge','sunbathe','knead','sit','chew']),PLAYA=new Set(['hugtoy','bat','wrestle','tailchase','snowplay','roll','run','flee','boxhead','wiggle','stalk']);
+const RESTA=new Set(['sleep','sphinx','lounge','sunbathe','knead','sit','chew']),PLAYA=new Set(['hugtoy','bat','wrestle','tailchase','tailbite','tailwalk','snowplay','roll','run','flee','boxhead','wiggle','stalk']);
 
 // ---------- 執行中的雪豹 ----------
 const LEO=new Map(),FUR=new Map(),leoGrp=new THREE.Group(),furGrp=new THREE.Group();SC.add(leoGrp,furGrp);
@@ -1841,7 +1908,7 @@ const turn=(r,a,dt,k=6)=>{let d=a-r.hd;d=Math.atan2(Math.sin(d),Math.cos(d));r.h
 const angTo=(r,x,z)=>Math.atan2(x-r.x,z-r.z);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function pathOn0(i,a,b){if(clear(i,a,b))return[b];let best=null,bd=1e9;
-  for(let k=0;k<16;k++){const w=rndPt(i);if(clear(i,a,w)&&clear(i,w,b)){const d=dist(a,w)+dist(w,b);if(d<bd){bd=d;best=w}}}return best?[best,b]:[b]}
+  for(let k=0;k<48;k++){const w=rndPt(i);if(clear(i,a,w)&&clear(i,w,b)){const d=dist(a,w)+dist(w,b);if(d<bd){bd=d;best=w}}}return best?[best,b]:[b]}
 // 房間只能從門進出：起點或終點在房間裡，就先走到門口外面、再穿過門；從房間後面來的先繞到側邊
 const ROOMS=()=>[...FUR.values()].filter(fu=>fu.it.use==='room'),doorOf=(d,k)=>({x:d.x+Math.cos(d.ry||0)*k,z:d.z-Math.sin(d.ry||0)*k});
 const doorAng=(d,p)=>{const a=Math.atan2(-(p.z-d.z),p.x-d.x)-(d.ry||0);return Math.atan2(Math.sin(a),Math.cos(a))};  // 從房間中心看，這個點偏離門口幾度（0 是正對門）
@@ -1864,7 +1931,7 @@ function nearPt(o,pl,d,r){const a0=r?Math.atan2(r.z-o.z,r.x-o.x)+(Math.random()-
   for(const strict of[1,0])for(let k=0;k<24;k++){const a=r?a0+(k%2?1:-1)*Math.ceil(k/2)*.52:a0+k*.52,x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;if((strict?fits(pl,x,z,m):walkable(pl,x,z,.2))&&(k>=12||!onItem(pl,x,z,o)))return{x,z}}return null}
 // 家具旁邊至少要有一側站得下一隻大雪豹；太靠崖邊就往裡挪一點（放下、讀存檔時都檢查）
 const roomy=fu=>{const d=fu.d,R=frad(fu)+.45;for(let k=0;k<12;k++){const a=k*.524;if(fits(d.pl,d.x+Math.cos(a)*R,d.z+Math.sin(a)*R,.55))return true}return false};
-function roomF(fu){const d=fu.d;if(fu.it.use==='room'||roomy(fu))return false;const x0=d.x,z0=d.z;
+function roomF(fu){const d=fu.d;if(fu.it.use==='room'||roomy(fu)&&walk0(d.pl,d.x,d.z,0))return false;const x0=d.x,z0=d.z;
   for(let s=.25;s<=2;s+=.25)for(let k=0;k<16;k++){const a=k*.393;d.x=x0+Math.cos(a)*s;d.z=z0+Math.sin(a)*s;fu.g.position.x=d.x;fu.g.position.z=d.z;if(walkable(d.pl,d.x,d.z,.5)&&!onItem(d.pl,d.x,d.z,d)&&roomy(fu))return true}
   d.x=x0;d.z=z0;fu.g.position.x=x0;fu.g.position.z=z0;return false}
 // 這個點是不是在實心家具裡（軟的床墊、窩、吊床不算）
@@ -1885,7 +1952,8 @@ const FURB=new Set(['scratch','pumpkin','ball','box','chew','scent','knead','hug
 const VISIT={scratch:'scratch',pumpkin:'pumpkin',ball:'ball',box:'box',chew:'chew',scent:'scent',knead:'knead',play:'play',hug:'hug',look:'look',lounge:'look',sun:'sun',rub:'mark'};
 const RICH=new Set(['pumpkin','ball','box','hug','chew','scent','tag','wrestle','stalk','zoom','explore','snow','greet','allogroom']),TOYB={pumpkin:'pumpkin',ball:'ball',box:'box',hug:'hug',chew:'chew',scent:'scent'};
 function others(r,f=()=>1){return[...LEO.values()].filter(o=>o!==r&&!o.held&&!o.gone&&f(o))}
-function interrupt(o,steps){if(o.held||o.fall||o.gone||o.cur?.k==='jump')return false;o.plan=steps;if(o.cur?.k!=='leap')o.cur=null;return true}  // 原地跳到一半：先落地再做新的事；跨岩台的跳躍不能打斷
+const JUMPS=new Set(['jump','climb']);  // 跨岩台的跳躍、攀爬岩壁：做完才能換別的事
+function interrupt(o,steps){if(o.held||o.fall||o.gone||JUMPS.has(o.cur?.k))return false;o.plan=steps;if(o.cur?.k!=='leap')o.cur=null;return true}  // 原地跳到一半：先落地再做新的事；跨岩台的跳躍不能打斷
 const asleep=o=>o.cur?.a==='sleep';
 
 // ---------- 碰撞：雪豹之間互相讓開，也繞過家具、不會被推下岩台 ----------
@@ -1911,12 +1979,12 @@ function capD(a,b){const[a0,a1,a2,a3]=seg(a),[b0,b1,b2,b3]=seg(b);let best=[1e9,
   const den=(a2-a0)*(b3-b1)-(a3-a1)*(b2-b0);if(Math.abs(den)>1e-9){const t=((b0-a0)*(b3-b1)-(b1-a1)*(b2-b0))/den,u=((b0-a0)*(a3-a1)-(b1-a1)*(a2-a0))/den;
     if(t>0&&t<1&&u>0&&u<1){const dx=b.x-a.x,dz=b.z-a.z;return[0,dx,dz]}}
   return best}
-const busy=r=>r.held||r.fall||r.gone||r.cur?.k==='jump'||r.cur?.k==='pounce'||r.cur?.k==='leap'||r.y>PL[r.pl].y+.05;
+const busy=r=>r.held||r.fall||r.gone||JUMPS.has(r.cur?.k)||r.cur?.k==='pounce'||r.cur?.k==='leap'||r.y>PL[r.pl].y+.05;
 const moving=r=>MOVE.has(r.cur?.k);
 const link=(a,b,t)=>{a.pal=b;b.pal=a;a.palT=b.palT=t};
 const kinOf=r=>others(r,o=>kin(r,o));
 // 挑一個同岩台的同伴：家人（媽媽、小豹、兄弟姊妹、代養）權重 ×3，同成長階段 ×2
-function mate(r,f){const ts=others(r,o=>o.pl===r.pl&&!o.fall&&o.cur?.k!=='jump'&&f(o));if(!ts.length)return null;
+function mate(r,f){const ts=others(r,o=>o.pl===r.pl&&!o.fall&&!JUMPS.has(o.cur?.k)&&f(o));if(!ts.length)return null;
   const w=ts.map(o=>(kin(r,o)?3:1)*(o.st.i===r.st.i?2:1));let s=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<ts.length;i++)if((s-=w[i])<=0)return ts[i];return ts[0]}
 // 別隻留下的氣味記號（磨臉頰、噴尿、扒地），五分鐘內會被聞到
 const MARKS=[];
@@ -1929,9 +1997,9 @@ const cozy=(a,b)=>young(a,b)||a.pal===b||b.pal===a||a.cur?.o===b||b.cur?.o===a||
 function aimAt(r,fu){const c=r.cur;if(!c)return false;if(c.o===fu.d||c.fu===fu)return true;
   if(c.k==='walk'&&Math.hypot(c.x-fu.d.x,c.z-fu.d.z)<frad(fu)+.6*r.st.s+.4)return true;return r.plan.some(s=>s.face===fu.d||s.o===fu.d)}
 // 轉向避讓：前方有別隻或家具擋路，就往旁邊偏一點繞過去
-function steer(r,ux,uz,left){let sx=0,sz=0;const R=rad(r);
+function steer(r,ux,uz,left){let sx=0,sz=0;const R=rad(r),far=2.2+Math.max(0,(r.v||0)-2)*.45;  // 跑得越快，越早開始繞
   const avoid=(x,z,min)=>{const dx=x-r.x,dz=z-r.z,ah=dx*ux+dz*uz,lat=dx*uz-dz*ux;
-    if(ah>0&&ah<Math.min(min*2.2,left+min)&&Math.abs(lat)<min){const w=(1-ah/(min*2.2))*(lat>0?-1:1);sx+=uz*w;sz-=ux*w}};
+    if(ah>0&&ah<Math.min(min*far,left+min)&&Math.abs(lat)<min){const w=(1-ah/(min*far))*(lat>0?-1:1);sx+=uz*w;sz-=ux*w}};
   for(const o of LEO.values())if(o!==r&&o.pl===r.pl&&!o.held&&!o.gone&&!cozy(r,o))avoid(o.x,o.z,R+rad(o)+.1);
   for(const fu of FUR.values())if(fu.d.pl===r.pl&&!pass(fu)&&!aimAt(r,fu))avoid(fu.d.x,fu.d.z,frad(fu)+R*.4+.1);
   for(const b of BOUL)if(b.on&&b.pl===r.pl)avoid(b.x,b.z,b.R+R*.4+.1);
@@ -1955,7 +2023,7 @@ const slide=(r,dx,dz)=>{for(const t of[0,.87,-.87,1.75,-1.75]){const c=Math.cos(
 // 安全網：不管是哪個動作把牠帶到岩台腳裡或站到邊外，都慢慢滑回能站的地方（不會瞬移）
 function unstick(r,dt){if(walkable(r.pl,r.x,r.z,0))return;const j=hi(r.x,r.z),p=j>=0&&j!==r.pl&&PL[j].y>PL[r.pl].y?PL[j]:null,m=Math.min(.5,dt*3);
   if(p){const dx=r.x-p.x,dz=r.z-p.z,d=Math.hypot(dx,dz)||1e-3;r.x+=dx/d*m;r.z+=dz/d*m}else{const q=PL[r.pl],dx=q.x-r.x,dz=q.z-r.z,d=Math.hypot(dx,dz)||1e-3;r.x+=dx/d*m;r.z+=dz/d*m}}
-function collide(dt){const all=[...LEO.values()].filter(r=>!r.held&&!r.gone&&r.rig),rs=all.filter(r=>!busy(r));for(const r of rs)unstick(r,dt);
+function collide(dt){const all=[...LEO.values()].filter(r=>!r.held&&!r.gone&&r.rig),rs=all.filter(r=>!busy(r)),was=rs.map(r=>[r.x,r.z]);for(const r of rs)unstick(r,dt);
   for(let pass2=0;pass2<2;pass2++){  // 雪豹和家具互相推完再檢查一次：夾在家具和別隻中間的也分得開
   // 雪豹之間：用畫面上的輪廓（一段段膠囊）算真的穿進去多深，推到剛好貼著；正在跳、撲的那隻不推，只推另一隻
   for(let it=0,hit=1;it<5&&hit;it++){hit=0;for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(a.pl!==b.pl||Math.hypot(b.x-a.x,b.z-a.z)>2.2*(a.st.s+b.st.s)+.6)continue;  // 大豹整隻伸長可以到 2 公尺多，距離門檻跟著體型
@@ -1966,6 +2034,8 @@ function collide(dt){const all=[...LEO.values()].filter(r=>!r.held&&!r.gone&&r.r
     if(ba)slide(b,-ux*p,-uz*p);else if(bb)slide(a,ux*p,uz*p);else if(!slide(a,ux*p*wa,uz*p*wa))slide(b,-ux*p,-uz*p);else if(!slide(b,-ux*p*(1-wa),-uz*p*(1-wa)))slide(a,ux*p*(1-wa),uz*p*(1-wa));
     if(!it&&!pass2&&!cz&&pen>.1)bump(a,b)}}  // 還有疊到就再推一遍，最多 5 遍
   for(const r of rs){const mv=moving(r);
+    // 比腳下高的岩台：頭、屁股離石壁也要有一點距離，不只看身體中心。從房間和石壁中間的窄路走過去時不推，免得回不了自己的房間
+    if(!mv||!ROOMS().some(f=>f.d.pl===r.pl&&dist(r,f.d)<RW+2.6))for(const p of PL){if(p.y<PL[r.pl].y+.35||Math.hypot(p.x-r.x,p.z-r.z)>p.r+2)continue;const[bx,bz,ex,ez,hr,br]=ends(r),vx=ex-bx,vz=ez-bz,t=clamp(((p.x-bx)*vx+(p.z-bz)*vz)/(vx*vx+vz*vz||1e-9),0,1),R=p.r+lerp(br,hr,t)*.6,dx=bx+vx*t-p.x,dz=bz+vz*t-p.z,d=Math.hypot(dx,dz);if(d<R&&d>1e-4){const m=Math.min(R-d,dt*(2.5+(r.v||0)));shove(r,dx/d*m,dz/d*m)}}
     // 岩台邊的大石頭：用身體離石頭最近的那一點推開
     for(const b of BOUL){if(!b.on||b.pl!==r.pl)continue;const[bx,bz,ex,ez,hr,br]=ends(r),vx=ex-bx,vz=ez-bz,t=clamp(((b.x-bx)*vx+(b.z-bz)*vz)/(vx*vx+vz*vz||1e-9),0,1),R=b.R*.95+lerp(br,hr,t),dx=bx+vx*t-b.x,dz=bz+vz*t-b.z,d=Math.hypot(dx,dz);if(d<R&&d>1e-4)shove(r,dx/d*(R-d),dz/d*(R-d))}
     const rm=ROOMS().find(f=>f.d.pl===r.pl&&dist(r,f.d)<RW);  // 在房間裡：別的家具都推不到牠，不會被擠出牆外、或頂在牆上出不了門（房間也可能蓋在原本的家具上）
@@ -1977,7 +2047,9 @@ function collide(dt){const all=[...LEO.values()].filter(r=>!r.held&&!r.gone&&r.r
       // 兩端用骨架真的位置：後端是尾巴根部、前端是頭（寶寶頭大，半徑跟著頭的大小）
       const[bx,bz,ex,ez,hr,br]=ends(r),vx=ex-bx,vz=ez-bz,t=clamp(((fu.d.x-bx)*vx+(fu.d.z-bz)*vz)/(vx*vx+vz*vz||1e-9),0,1),
         R=frad(fu)+lerp(br,hr,t),dx=bx+vx*t-fu.d.x,dz=bz+vz*t-fu.d.z,d=Math.hypot(dx,dz);if(d<R&&d>1e-4&&!shove(r,dx/d*(R-d),dz/d*(R-d))){const t=Math.atan2(dx,dz)+1.2;shove(r,Math.sin(t)*(R-d),Math.cos(t)*(R-d))}  // 推不出去（後面是懸崖）就往旁邊滑
-      furPush(r,fu,dt)}}}}  // 再用家具真正的形狀檢查一次：腳、頭伸出去的地方也不會穿進去
+      furPush(r,fu,dt)}}}  // 再用家具真正的形狀檢查一次：腳、頭伸出去的地方也不會穿進去
+  // 一格最多被推開這麼遠：剛好落在別隻旁邊時是滑開，不會一下子彈到旁邊
+  rs.forEach((r,i)=>{const[x,z]=was[i],d=Math.hypot(r.x-x,r.z-z),k=dt*8/d;if(k<1&&walkable(r.pl,x+(r.x-x)*k,z+(r.z-z)*k,.2)){r.x=x+(r.x-x)*k;r.z=z+(r.z-z)*k}})}
 // 這些家具本來就是要躺上去、鑽進去的，走過去的時候不擋
 const ENTER=new Set(['bed','den','knead','lounge','sun','box','room','toilet','hug']);
 // ---------- 雪豹的輪廓：每個描邊的球、膠囊換成一段 3D 膠囊 [x0,y0,z0,x1,y1,z1,半徑] ----------
@@ -2176,7 +2248,7 @@ const B={
    else act(r,Math.random()<.5?'sphinx':'lounge',(30+Math.random()*45)*k);return true},
  sun(r){const ls=furn('sun'),fu=ls.length&&(FOCUS||Math.random()<.6)?pickF(r,ls):null,p=fu?fu.d:{...rndPt(r.pl),pl:r.pl};if(fu&&FUSE[fu.d.item])return fuse(r,fu.d);if(!go(r,p.pl??r.pl,p.x,p.z))return false;act(r,'walk',1.2,{spin:4.6});act(r,'sunbathe',18+Math.random()*18,{log:'sun'});if(Math.random()<.5)act(r,'roll',3);return true},
  lounge(r){const hs=PL.map((p,i)=>i).filter(i=>i&&route(r.pl,i,r.st));if(!hs.length)return false;const i=rnd(hs),p=nearPt(PL[i],i,PL[i].r-.7)||rndPt(i);if(!go(r,i,p.x,p.z))return false;act(r,'lounge',14+Math.random()*16);act(r,'watch',3);return true},
- wander(r){let i=r.pl;if(Math.random()<.4){const nb=EDGES[r.pl].filter(e=>e.dy<=r.st.up&&-e.dy<=r.st.dn);if(nb.length)i=rnd(nb).to}
+ wander(r){let i=r.pl;if(Math.random()<.4){const nb=EDGES[r.pl].filter(e=>canHop(e,r.st));if(nb.length)i=rnd(nb).to}
    const p=rndPt(i);if(!go(r,i,p.x,p.z,r.st.i===3?'patrol':'walk'))return false;act(r,Math.random()<.5?'sit':'stand',3+Math.random()*4);return true},
  sniff(r){const p=rndPt(r.pl);r.plan.push({k:'goto',x:p.x,z:p.z,a:'patrol'});act(r,'sniff',3);if(Math.random()<.35)act(r,'flehmen',2.5);return true},
  // 標記領域：先聞、裂唇嗅、磨臉頰、轉身尾巴抖抖、後腳扒地
@@ -2205,13 +2277,22 @@ const B={
  hug(r){const bs=furn('hug');if(!bs.length)return false;const o=pickF(r,bs).d;if(FUSE[o.item])return fuse(r,o);if(!goNear(r,o,o.pl,.6))return false;act(r,'hugtoy',4,{face:o});return true},
  look(r){const bs=[...furn('look'),...furn('lounge')];if(!bs.length)return false;const o=pickF(r,bs).d;if(FUSE[o.item])return fuse(r,o);if(!goNear(r,o,o.pl,1))return false;act(r,'sniff',2,{face:o});act(r,'sit',4,{face:o});return true},
  // 衝刺：在場地裡跑兩三圈，轉彎很急，跑完急煞、小跑收尾、坐下喘氣。成年也會（雪豹短距離衝刺很快）
- sprint(r){const ps=[0,1,2,3].map(()=>rndPt(r.pl));for(const p of ps)r.plan.push({k:'goto',x:p.x,z:p.z,a:'run',s:1.15});act(r,'brake',.6);const q=rndPt(r.pl);r.plan.push({k:'goto',x:q.x,z:q.z,a:'trot'});act(r,'pant',3.5,{log:'zoom'});return true},
+ sprint(r){const ps=[0,1,2,3].map(()=>rndPt(r.pl));for(const p of ps)r.plan.push({k:'goto',x:p.x,z:p.z,a:'run',s:1.2});act(r,'brake',.6);const q=rndPt(r.pl);r.plan.push({k:'goto',x:q.x,z:q.z,a:'trot'});act(r,'pant',3.5,{log:'zoom'});return true},
  zoom(r){for(let i=0;i<5;i++){const p=rndPt(r.pl);r.plan.push({k:'goto',x:p.x,z:p.z,a:'run'});if(Math.random()<.5)r.plan.push(hopIn(.6,.5,{spin:(Math.random()<.5?-1:1)*7}))}act(r,'brake',.5);act(r,'pant',3,{log:'zoom'});return true},  // 暴衝的時候會突然原地扭身跳一下
  // 招牌跳跳：原地往上拍、撲雪、小豹彈跳
  vhop(r){act(r,'watch',1.2,{ex:'lookup'});r.plan.push({k:'leap',fx:0,h:1.1,air:.62,aa:'vair'});act(r,'sit',1.5);return true},
  pounceSnow(r){const p=nearPt(r,r.pl,1.5+Math.random()*2)||rndPt(r.pl);r.plan.push({k:'goto',x:p.x,z:p.z});act(r,'sniff',1.4,{ex:'curious'});act(r,'wiggle',.9);r.plan.push({k:'leap',fx:1.2,h:.9,air:.6,aa:'plunge',la:'snowplay',ld:1.4,snd:'pop'});act(r,'shake',1.1);return true},
  bounce(r){for(let i=0;i<3+(Math.random()*3|0);i++)r.plan.push({k:'leap',fx:.15,side:(i%2?1:-1)*.3,h:.35,air:.3,pre:.12,aa:'boing',la:'boing',ld:.12,snd:i?0:'boing'});act(r,'sit',1.5,{ex:'play'});return true},
- tailchase(r){act(r,'tailchase',3,{spin:-7,log:'tail'});act(r,'shake',1.1);return true},
+ tailchase(r){act(r,'tailchase',3,{spin:-7,log:'tail'});if(Math.random()<.6)return B.tailbite(r);act(r,'shake',1.1);return true},  // 轉一轉常常真的咬到
+ // 咬自己的尾巴：雪豹會把尾巴叼在嘴裡，坐著咬一咬，或就這樣叼著走幾步，走到了再放下
+ tailbite(r){act(r,'tailbite',4+Math.random()*4,{log:'tailbite'});if(Math.random()<.5)return B.tailwalk(r);act(r,'groom',2);return true},
+ tailwalk(r){act(r,'tailbite',1.6);for(let i=0,p=r;i<2;i++){p=nearPt(p,r.pl,2.2+Math.random()*2)||rndPt(r.pl);r.plan.push({k:'goto',x:p.x,z:p.z,a:'tailwalk'})}act(r,'tailbite',2,{log:'tailwalk'});act(r,'sit',2.5,{ex:'play'});return true},
+ // 岩壁：從山坡那一側一階一階跳上去，在稜線上看一看，再頭朝下從直壁跑下來、衝出去煞車。野外的雪豹就是這樣從高處往下追
+ cliffrun(r){if(r.st.i<2||!route(r.pl,WTOP,r.st))return false;const p=rndPt(W0);if(!go(r,W0,p.x,p.z,'run'))return false;for(let i=1;i<=(Math.random()<.5?3:4);i++)r.plan.push({k:'hop',to:W0+i,a:'run'});r.plan.push({k:'hop',to:WTOP,a:'run'});const f={x:0,z:0};
+   act(r,'watch',3+Math.random()*3,{face:f,ex:'alert',log:'ridge'});act(r,'crouch',1,{face:f});for(const i of[W0+4,W0+6,0])r.plan.push({k:'hop',to:i,a:'run'});const q=rndPt(0);r.plan.push({k:'goto',x:q.x,z:q.z,a:'run'});act(r,'brake',.6);act(r,'pant',3);return true},
+ // 在岩壁高處休息：挑一階趴在邊上，尾巴垂下來，看著下面
+ ledge(r){const hs=[2,3,4,5].map(k=>W0+k).filter(i=>route(r.pl,i,r.st));if(!hs.length)return false;const i=rnd(hs),p=PL[i],a=Math.atan2(-p.z,-p.x)+(Math.random()-.5)*.8,d=p.r-.75;if(!go(r,i,p.x+Math.cos(a)*d,p.z+Math.sin(a)*d))return false;const f={face:{x:0,z:0}};
+   act(r,'watch',3,f);act(r,Math.random()<.5?'sphinx':'lounge',18+Math.random()*20,{...f,log:'ridge'});if(Math.random()<.4)act(r,'tailbite',4);act(r,'stretch',2.4);return true},
  // 偷襲：壓低身體慢慢靠近、停住、屁股搖、撲過去
  stalk(r){const ts=others(r,o=>o.pl===r.pl&&!asleep(o));if(!ts.length)return false;const o=rnd(ts);r.plan.push({k:'near',o,d:2,a:'stalk'});act(r,'freeze',1,{face:o});act(r,'wiggle',1.2,{face:o});r.plan.push({k:'pounce',o,fn:()=>playWith(r,o)});return true},
  wrestle(r){const ts=others(r,o=>o.pl===r.pl&&(o.st.i<=2||kin(r,o))&&!asleep(o));if(!ts.length)return false;const fm=ts.filter(o=>kin(r,o)),o=rnd(fm.length&&Math.random()<.6?fm:ts);r.plan.push({k:'near',o,d:.8,a:'run',fn:()=>playWith(r,o,true)});return true},
@@ -2341,7 +2422,7 @@ function think(r){if(r.carry)dropGift(r);  // 叼著東西被打斷：就地放�
   add(3*(cre?1.6:1),'wander');add(1.5,'sniff');add(st.i===3?(cre?1.6:1)*(l.sex==='♂'?1.4:.7):0,'mark');add(has('scratch')?1.8:0,'scratch');  // 野外研究：公豹做記號比較多
   add(2,'groom');add(1,'yawn');add(has('pumpkin')?(young||md==='playful'?4:2.2):0,'pumpkin');add(has('ball')?1.6:0,'ball');add(has('box')?1.5:0,'box');
   add(has('chew')&&st.i>=1?1.4:0,'chew');add(has('scent')?2:0,'scent');add(has('knead')?1.6:0,'knead');add(has('hug')?1.2:0,'hug');add(has('play')&&l.n.energy>30?(young||md==='playful'?2.4:1.3):0,'play');add(has('look')||has('lounge')?(fresh?6:1):0,'look');
-  add(st.i<=2&&l.n.energy>50?(st.i===2?3:1.5):0,'zoom');add(st.i>=1&&l.n.energy>55&&!l.court?1.2:0,'sprint');add(young?1:0,'tailchase');add(st.i<=2&&l.n.energy>40?3:0,'stalk');
+  add(st.i<=2&&l.n.energy>50?(st.i===2?3:1.5):0,'zoom');add(st.i>=1&&l.n.energy>55&&!l.court?1.2:0,'sprint');add(young?1:.25,'tailchase');add(young?.9:.5,'tailbite');add(young?.5:.4,'tailwalk');add(st.i>=2&&l.n.energy>50&&!l.court?(cre?2:1):0,'cliffrun');add(st.i>=1?(cre?1.6:1):0,'ledge');add(st.i<=2&&l.n.energy>40?3:0,'stalk');
   add(wx==='snow'?3:0,'snow');add(st.i>=1&&l.n.energy>35?(wx==='snow'?2.2:.7):0,'pounceSnow');add(st.i<=1&&l.n.energy>30?(md==='playful'?2.5:1):0,'bounce');add(st.i>=1&&l.n.energy>30?.5+(wx==='snow'?1:0):0,'vhop');add(young&&LEO.has(carer(l))?(st.i===1?7:4):0,'follow');add(st.i===3&&l.sex==='♀'?1.2:0,'lead');
   // 社交：大部分時間在休息，互動集中在清晨、黃昏和剛吃完飯（吃完 10 分鐘內）
   let fed=performance.now()-(r.fedT||-1e9)<600000,so=(cre?2.2:night?.35:h>11&&h<15?.5:1)*(fed?1.8:1)*(md==='annoyed'||l.ready?.2:1),mom=others(r,o=>caresFor(r,o)).length,cubs=st.i>=2?others(r,o=>o.st.i<=1&&o.pl===r.pl).length:0;
@@ -2364,7 +2445,7 @@ function think(r){if(r.carry)dropGift(r);  // 叼著東西被打斷：就地放�
   for(const k of l.wt||[])for(const c of cands)c[0]*=WT[k][2][c[1]]||1;  // 走路習慣養成的小習慣
   add(flAll().some(f=>f.g==null||flStage(f.g)>=1)&&!night?1.2:0,'flower');  // 園區有種花時，白天偶爾走去聞花
   {const wl=wellness(l);for(const c of cands)if(PLAYK.has(c[1]))c[0]*=.7+.6*wl;else if(c[1]==='rest')c[0]*=1.25-.35*wl}  // 狀態好比較愛玩，狀態差多休息（不會生病）
-  if(tinies)for(const c of cands)if(['vhop','pounceSnow','zoom','parkour','stalk'].includes(c[1]))c[0]*=.2;  // 剛生寶寶的媽媽很少跑跳，多半守在窩邊  // 玩膩的玩具比較少去玩
+  if(tinies)for(const c of cands)if(['vhop','pounceSnow','zoom','parkour','stalk','cliffrun'].includes(c[1]))c[0]*=.2;  // 剛生寶寶的媽媽很少跑跳，多半守在窩邊  // 玩膩的玩具比較少去玩
   // 一天的作息：照動物園和野外紀錄，晨昏最活躍、中午最常睡，夜裡中等。A 是這一刻起身做事的機率，其餘時間回去休息
   {const g=(x,m,w)=>Math.exp(-(((x-m)/w)**2)),A=Math.min(.9,(.16+.52*(g(h,6.5,1.4)+g(h,18,1.6))+(night?.07:0))*(young?1.5:1)*(fresh?1.6:1)*(fed?2.2:1)*(md==='sleepy'?.6:md==='playful'?1.3:1)),rc=cands.find(c=>c[1]==='rest'),w=cands.reduce((a,c)=>a+(c===rc?0:c[0]),0);
     // 休息的時間裡約 15% 是坐著看遠方（動物園紀錄裡清醒但不動的時間）；剛吃飽 10 分鐘內比較想動（玩家的設定）
@@ -2402,7 +2483,7 @@ function giftTick(dt,T){const now=Date.now();for(const[id,x]of GIFTM){const it=G
 
 // ---------- 拖到家具上放下：直接做那件東西對應的事 ----------
 // 年紀或心情不適合（剛出生的寶寶抓不動樹幹、心情不好、太累不想玩）就聞一聞、慢慢走開，不跳失敗訊息
-const PLAYK=new Set(['zoom','sprint','parkour','pounceSnow','bounce','vhop','play','ball','pumpkin','box','tag','wrestle','chase','tailchase','hug']);
+const PLAYK=new Set(['zoom','sprint','parkour','pounceSnow','bounce','vhop','play','ball','pumpkin','box','tag','wrestle','chase','tailchase','tailbite','tailwalk','cliffrun','hug']);
 const USEB={room:'home',play:'play',bed:'rest',den:'rest',knead:'knead',rub:'mark',scratch:'scratch',ball:'ball',pumpkin:'pumpkin',chew:'chew',scent:'scent',box:'box',hug:'hug',look:'look',lounge:'look',sun:'sun',toilet:'potty'},
       ROUGH=new Set(['scratch','ball','pumpkin','box','rub','chew']),PLAYU=new Set(['play','ball','pumpkin','box','hug','scent']);
 for(const k in RSEQ)FUSE[k]=(r,o)=>{const p=doorOf(o,.35-RW*.2),q={x:o.x-Math.cos(o.ry||0)*.5+(Math.random()-.5)*.6,z:o.z+Math.sin(o.ry||0)*.5+(Math.random()-.5)*.6};if(!go(r,o.pl,q.x,q.z))return false;const f={face:{x:p.x,z:p.z,pl:o.pl},at:o};
@@ -2424,12 +2505,17 @@ function useOn(r,t){r.plan=[];r.cur=null;r.t=0;const o=t.fu?t.fu.d:t.gift;
   FOCUS=t.fu;let ok=false;try{ok=B[USEB[use]](r)}finally{FOCUS=null}
   if(!ok){r.plan=[];act(r,'sniff',1.8,{face:o})}return ok}
 
-Object.assign(POSEN,{wake:'被叫醒',drowsy:'睏得點頭',vair:'原地跳起來拍',plunge:'撲進雪裡',boing:'彈彈跳',nibble:'輕咬手指'});
+Object.assign(POSEN,{wake:'被叫醒',drowsy:'睏得點頭',vair:'原地跳起來拍',plunge:'撲進雪裡',boing:'彈彈跳',nibble:'輕咬手指',tailbite:'咬自己的尾巴',tailwalk:'咬著尾巴散步',coil:'蹲低準備往上跳',wclimb:'攀爬岩壁',haul:'撐上岩階',peer:'在崖邊往下看',wdown:'頭朝下跑下岩壁'});
+Object.assign(EVN,{tailbite:'咬自己的尾巴',tailwalk:'咬著尾巴散步',ridge:'在岩壁高處休息'});
 // 原地或往前一小段的跳躍（rel：往前 fx、往旁邊 side，乘上體型）
 function hopIn(fx,h,x={}){return{k:'leap',fx,h,air:.45,aa:'air',...x}}
 
 // ---------- 每格畫面推進一隻雪豹：走路、跳躍、動作、身體語言 ----------
-function tickLeo(r,dt,T){const l=r.l;let a='stand',pt=r.t;
+// 各種步法是自己走路速度的幾倍。疾奔從 3 倍提高到 5.4 倍（成年大約每秒 5.4 公尺，衝刺 6.5），起步要加速、轉彎和快到的時候會減速
+const PACE={run:5.4,flee:5.8,trot:2.1,stalk:.35,patrol:.8,pace:.9,tailwalk:.75},ONWARD=new Set(['walk','goto','hop','jump','climb']);
+// 動作要多快跟上：跑步、跳躍的腳動得快，跟太慢會糊成小碎步；其他動作慢慢換才柔和
+const SNAPPY={run:40,flee:40,trot:26,wclimb:28,wdown:40,haul:22,air:18,land:24,tailwalk:16};
+function tickLeo(r,dt,T){const l=r.l;let a='stand',pt=r.t,tl=0;const v0=r.v||0,hd0=r.hd;r.v=0;
   if(r.gone&&r.bye&&(r.gt=(r.gt||0)+dt)>30){const f=r.bye;r.bye=null;f()}  // 出門的路卡住超過 30 秒就直接離開，不會一直卡在場上
   r.annoy=Math.max(0,r.annoy-dt);r.scare=Math.max(0,r.scare-dt);r.nov=Math.max(0,r.nov-dt);r.play=Math.max(0,r.play-dt);if(r.palT>0&&(r.palT-=dt)<=0)r.pal=null;
   if(r.held){r.t+=dt;a='dangle';pt=r.t}
@@ -2437,29 +2523,49 @@ function tickLeo(r,dt,T){const l=r.l;let a='stand',pt=r.t;
   else{
     if(!r.cur){r.cur=r.plan.shift()||null;r.t=0;if(!r.cur){think(r);r.cur=r.plan.shift()||{k:'do',a:'sit',d:3};r.t=0}}
     if(!r.cur.sn){r.cur.sn=1;seen('p_'+(r.cur.k==='do'||r.cur.k==='walk'||r.cur.k==='goto'?r.cur.a||'walk':r.cur.k),r.l)}  // 圖鑑：第一次看到這個動作
-    const c=r.cur;r.t+=dt;pt=r.t;let done=false;if(c.k!=='do'&&c.k!=='jump'&&c.k!=='pounce'&&c.k!=='leap'&&r.y>PL[r.pl].y)r.y=Math.max(PL[r.pl].y,r.y-dt*4);
+    const c=r.cur;r.t+=dt;pt=r.t;let done=false;if(c.k!=='do'&&c.k!=='jump'&&c.k!=='pounce'&&c.k!=='leap'&&c.k!=='climb'&&r.y>PL[r.pl].y)r.y=Math.max(PL[r.pl].y,r.y-dt*4);
     // 走一步；前面有別隻或家具就用 steer 偏開一點，偏開後會掉下岩台就照原方向走
-    const step=(x,z,sp,g)=>{const d=Math.hypot(x-r.x,z-r.z),mv=Math.min(d,sp*dt);if(d<1e-4)return 0;let ux=(x-r.x)/d,uz=(z-r.z)/d;const gw=giveWay(r,ux,uz,dt);
+    const step=(x,z,sp,g)=>{const d=Math.hypot(x-r.x,z-r.z);if(d<1e-4)return 0;let ux=(x-r.x)/d,uz=(z-r.z)/d;
+      // 跑步：慢慢加速；快到了、後面又沒有要接著跑，就提早煞車；方向差很多時先慢下來轉
+      if(sp>1.5*r.st.spd){const dh=Math.atan2(ux,uz)-r.hd;sp=Math.min(sp,Math.max(v0,1)+10*dt)*clamp(1.3-Math.abs(Math.atan2(Math.sin(dh),Math.cos(dh)))*.75,.35,1);if(!ONWARD.has(r.plan[0]?.k))sp=Math.min(sp,1.1+Math.sqrt(16*d))}
+      r.v=sp;const mv=Math.min(d,sp*dt);const gw=giveWay(r,ux,uz,dt);
       if(gw){if(gw.length>2){turn(r,gw[2],dt,5);r.gwS=1;return d}const m=Math.min(mv,.9*r.st.spd*dt),nx=r.x+gw[0]*m,nz=r.z+gw[1]*m;if(walkable(r.pl,nx,nz,.2)){turn(r,Math.atan2(gw[0],gw[1]),dt,8);r.x=nx;r.z=nz;r.ph+=dt*6}else r.gw=null;return d}  // 正在讓路：先走到旁邊，再停下來看對方過去
       const sv=steer(r,ux,uz,d);
       if(sv&&walkable(r.pl,r.x+sv[0]*mv,r.z+sv[1]*mv,.2)){ux=sv[0];uz=sv[1]}let nx=r.x+ux*mv,nz=r.z+uz*mv;
       if(!walkable(r.pl,nx,nz,.2)){let ok=false;for(const t of[.9,-.9,1.6,-1.6]){const vx=ux*Math.cos(t)+uz*Math.sin(t),vz=uz*Math.cos(t)-ux*Math.sin(t);if(walkable(r.pl,r.x+vx*mv,r.z+vz*mv,.2)){ux=vx;uz=vz;nx=r.x+vx*mv;nz=r.z+vz*mv;ok=true;break}}if(!ok||g)return-1}  // 前面是岩台腳或懸崖：沿著邊滑過去，不會穿進去
       turn(r,Math.atan2(ux,uz),dt,8);r.x=nx;r.z=nz;r.ph+=dt*sp*6/r.st.s;return d};
+    // 起跳：從現在站的地方跳，不會先瞬間移到起跳點。路被擋住、離起跳點還很遠：再走一次，還是到不了就放棄
+    const far=t=>{const d=dist(r,t);if(d>1){if(c.rt)r.plan=[];else r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},t,c.a),{...c,sn:0,rt:1});return true}c.t={x:r.x,z:r.z};return false};
     switch(c.k){
-      case'walk':{const sp=(c.s||1)*r.st.spd*({run:3,flee:3.2,trot:1.8,stalk:.35,patrol:.8,pace:.9}[c.a]||1.1);const dd=Math.hypot(c.x-r.x,c.z-r.z);if(dd<.06||r.t>25){done=true;break}
+      case'walk':{const sp=(c.s||1)*r.st.spd*(PACE[c.a]||1.1);const dd=Math.hypot(c.x-r.x,c.z-r.z);if(dd<.06||r.t>25){done=true;break}
         // 被家具、崖邊夾住走不過去（1.2 秒都沒更靠近）：就停在這裡，接著做下一步，不會原地卡住
         if(!(dd>(c.bd??1e9)-.03)){c.bd=dd;c.bt=r.t}else if(r.t-c.bt>1.2&&!r.gw){done=true;if((c.rr||0)<4&&ROOMS().some(fu=>fu.d.pl===r.pl&&dist(r,fu.d)<RW!==dist(c,fu.d)<RW))r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},{x:c.x,z:c.z},c.a).map(s=>({...s,rr:(c.rr||0)+1})));break}  // 隔著房間的牆：重新找路繞到門口，不會就這樣睡在門外
         if(step(c.x,c.z,sp,1)<0){done=true;if(!c.rr||c.rr<2)r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},{x:c.x,z:c.z},c.a).map(s=>({...s,rr:(c.rr||0)+1})))}a=c.a||'walk';break}  // 繞開之後前面變成岩台腳：重新找路，不會穿進石頭裡
       case'goto':r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},{x:c.x,z:c.z},c.a));done=true;break;
-      case'hop':{const e=EDGES[r.pl].find(e=>e.to===c.to);done=true;if(!e){r.plan=[];break}const nx=r.plan.find(s=>s.x!==undefined);let best=e.c[0],bd=1e9;
-        for(const cc of e.c){const d=dist(r,cc.t)+(nx?Math.hypot(cc.l.x-nx.x,cc.l.z-nx.z):0);if(d<bd){bd=d;best=cc}}  // 選「走到起跳點＋落地後走到目的地」最短的那一跳
-        r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},best.t,c.a),{k:'jump',t:best.t,l:best.l,to:c.to});break}
-      // 跳躍三段：蹲低屁股搖（蓄力）→ 空中前腳伸直 → 前腳先著地、身體壓扁再彈回
-      case'jump':{if(!c.T){c.y0=PL[r.pl].y;c.y1=PL[c.to].y;c.air=.42+.08*Math.abs(c.y1-c.y0)+.1*Math.hypot(c.l.x-c.t.x,c.l.z-c.t.z);c.T=.4+c.air+.3;c.hd=Math.atan2(c.l.x-c.t.x,c.l.z-c.t.z)}
-        turn(r,c.hd,dt,10);
-        if(r.t<.4)a='wiggle';else if(r.t<.4+c.air){const j=(r.t-.4)/c.air;r.jt=j;r.x=lerp(c.t.x,c.l.x,j);r.z=lerp(c.t.z,c.l.z,j);r.y=lerp(c.y0,c.y1,j)+(.5+Math.abs(c.y1-c.y0)*.3)*4*j*(1-j);a='air'}
-        else{r.x=c.l.x;r.z=c.l.z;r.y=c.y1;r.pl=c.to;a='land';pt=r.t-.4-c.air}
+      case'hop':{const e=EDGES[r.pl].find(e=>e.to===c.to);done=true;if(!e){r.plan=[];break}const nx=r.plan.find(s=>s.x!==undefined),full=p=>[...LEO.values()].some(o=>o!==r&&!o.held&&!o.gone&&o.pl===c.to&&Math.hypot(o.x-p.x,o.z-p.z)<hl(r)+hl(o)+.3);let best=e.c[0],bd=1e9;
+        for(const cc of e.c){const d=dist(r,cc.t)+(nx?Math.hypot(cc.l.x-nx.x,cc.l.z-nx.z):0)+(full(cc.l)?30:0);if(d<bd){bd=d;best=cc}}  // 選「走到起跳點＋落地後走到目的地」最短的那一跳，有別隻站著的地方最後才選
+        if(full(best.l)){if((c.w8||0)<4)r.plan.unshift({k:'do',a:'watch',d:.9,face:best.l},{...c,w8:(c.w8||0)+1});else{r.plan=[];act(r,'sit',3)}break}  // 落腳的地方有別隻：等牠走開，等太久就算了
+        r.plan.unshift(...walkTo(r.pl,{x:r.x,z:r.z},best.t,c.a),{k:e.climb?'climb':'jump',t:best.t,l:best.l,w:best.w,to:c.to,a:c.a});break}
+      // 跳躍三段：蹲低屁股搖（蓄力）→ 空中前腳伸直 → 前腳先著地、身體壓扁再彈回。跑著跳的時候不停下來蓄力，落地馬上接下一步，山坡就能一跳接一跳
+      case'jump':{if(!c.T){if(far(c.t)){done=true;break}c.y0=PL[r.pl].y;c.y1=PL[c.to].y;const go=c.a==='run'||c.a==='flee',D=Math.hypot(c.l.x-c.t.x,c.l.z-c.t.z);c.pre=go?.1:.4;c.ld=go&&ONWARD.has(r.plan[0]?.k)?.14:.34;c.H=.5+Math.abs(c.y1-c.y0)*.3;c.air=(.42+.08*Math.abs(c.y1-c.y0)+.1*D)*(go?.88:1);c.T=c.pre+c.air+c.ld;c.hd=Math.atan2(c.l.x-c.t.x,c.l.z-c.t.z);c.D=D}
+        turn(r,c.hd,dt,10);if(c.pre<.2)r.v=Math.max(2,Math.min(v0,3.5));
+        if(r.t<c.pre)a=c.pre<.2?'coil':'wiggle';else if(r.t<c.pre+c.air){const j=(r.t-c.pre)/c.air;r.jt=j;r.x=lerp(c.t.x,c.l.x,j);r.z=lerp(c.t.z,c.l.z,j);r.y=lerp(c.y0,c.y1,j)+c.H*4*j*(1-j);a='air';
+          tl=-clamp(Math.atan2(c.y1-c.y0+c.H*4*(1-2*j),c.D)*.55,-.6,.7)}  // 身體順著飛行的弧線：往上時抬頭、往下時頭朝下
+        else{r.x=c.l.x;r.z=c.l.z;r.y=c.y1;r.pl=c.to;a='land';pt=r.t-c.pre-c.air}
         if(r.t>=c.T)done=true;break}
+      // 岩壁：往上是仰頭蓄力 → 撲上石壁 → 前後腳交替抓著爬 → 前腳勾住邊緣撐上去；往下是探頭看 → 頭朝下翻出去 → 沿著石壁往下跑 → 蹬牆跳開落地。整隻的腳底貼著石壁（tl 是身體跟著牆立起來的角度）
+      case'climb':{const s=r.st.s;if(!c.T){if(far(c.t)){done=true;break}c.y0=PL[r.pl].y;c.y1=PL[c.to].y;c.up=c.y1>c.y0;const h=Math.abs(c.y1-c.y0),q=c.up?c.t:c.l;c.nx=q.x-c.w.x;c.nz=q.z-c.w.z;const n=Math.hypot(c.nx,c.nz);c.nx/=n;c.nz/=n;c.hd=Math.atan2(c.nx,c.nz)+(c.up?Math.PI:0);
+            // 貼上石壁的高度、離開石壁的高度，中間那段用爬的（往上每秒 1.9 公尺，往下越跑越快）
+            c.ya=c.up?c.y0+.95*s:c.y0-.55*s;c.yb=c.up?c.y1-.5*s:c.y1+Math.min(1.15*s,h*.45);c.D=Math.abs(c.yb-c.ya);c.tm=c.up?[.4,.34,c.D/1.9,.55,.2]:[.7,.34,c.D/3,.34,.3];let k=0;c.tm=c.tm.map(v=>k+=v);c.T=c.tm[4]}
+        turn(r,c.hd,dt,12);const u=r.t,[A,B,C,D]=c.tm,q=(p,e)=>clamp((u-p)/(e-p),0,1),W=c.up?-1.42:1.36;
+        if(u<A){r.y=c.y0;a=c.up?'coil':'peer';if(!c.up){r.x=lerp(c.t.x,c.w.x-c.nx*.42,q(0,A*.5));r.z=lerp(c.t.z,c.w.z-c.nz*.42,q(0,A*.5));c.e={x:r.x,z:r.z}}}
+        else if(u<B){const j=q(A,B),e=c.up?c.t:c.e;r.x=lerp(e.x,c.w.x,j);r.z=lerp(e.z,c.w.z,j);r.y=lerp(c.y0,c.ya,c.up?j:j*j);tl=W*(c.up?j*(2-j):j);if(c.up)r.y=Math.max(r.y,c.y0-Math.sin(tl)*.9*s);a=c.up?'wclimb':'wdown';r.ph+=dt*8}
+        else if(u<C){const j=q(B,C);r.x=c.w.x;r.z=c.w.z;r.y=lerp(c.ya,c.yb,c.up?j:j*(.5+.5*j));tl=W;a=c.up?'wclimb':'wdown';r.ph+=dt*(c.up?1.9:1.6+2.4*j)*6/s;r.v=c.up?1.9:3}
+        else if(u<D){const j=q(C,D);r.jt=j;if(c.up){const e=j*j*(3-2*j);r.y=lerp(c.yb,c.y1,Math.min(1,e*1.25));r.x=lerp(c.w.x,c.l.x,j*j);r.z=lerp(c.w.z,c.l.z,j*j);tl=W*(1-e);a='haul'}
+          else{r.x=lerp(c.w.x,c.l.x,j);r.z=lerp(c.w.z,c.l.z,j);r.y=lerp(c.yb,c.y1,j*j)+.12*4*j*(1-j);tl=lerp(W,.1,j);a='air';r.jt=.6+.4*j}}
+        else{r.x=c.l.x;r.z=c.l.z;r.y=c.y1;a='land';pt=u-D}
+        if(u>=C)r.pl=c.to;if(!c.dst&&u>=(c.up?B:D)){c.dst=1;sfx('thud',1.3,.35);dust(r.x,r.y,r.z,4,.6+s*.4,.9)}
+        if(u>=c.T)done=true;break}
       // 招牌跳跳：蓄力 → 空中（vair 原地往上拍、plunge 撲雪、boing 小豹彈跳、air 一般跳） → 落地
       case'leap':{if(!c.T){const s=r.st.s,f=(c.fx||0)*s,sd=(c.side||0)*s;c.t0={x:r.x,z:r.z,y:PL[r.pl].y};c.l={x:r.x+Math.sin(r.hd)*f+Math.cos(r.hd)*sd,z:r.z+Math.cos(r.hd)*f-Math.sin(r.hd)*sd};
           if(!walkable(r.pl,c.l.x,c.l.z,.2)||onItem(r.pl,c.l.x,c.l.z))c.l={x:r.x,z:r.z};c.pre=c.pre??.45;c.H=c.h*Math.min(1.2,s+.2);c.T=c.pre+c.air+(c.ld??.35);if(c.snd)sfx(c.snd)}
@@ -2474,16 +2580,16 @@ function tickLeo(r,dt,T){const l=r.l;let a='stand',pt=r.t;
         if(c.log&&!c.logged){c.logged=1;logEv(l,'play',c.log)}if(r.t>=c.d)done=true;break}
       case'near':{const o=c.o,want=c.d*r.st.s+.1;if((o.pl!==undefined&&o.pl!==r.pl)||r.t>12||o.gone){done=true;r.plan=[];break}
         if(Math.hypot(o.x-r.x,o.z-r.z)<=want+.05||(o.rig&&o.pl===r.pl&&touchLeo(r,o))||(o.item&&FUR.get(o.id)&&!ENTER.has(FUR.get(o.id).it.use)&&touchFur(r,FUR.get(o.id)))){done=true;c.fn?.(r);break}  // 碰到了就算到了，不會一直往身上擠
-        const sp=r.st.spd*({run:3,flee:3.2,trot:1.8,stalk:.35}[c.a]||1.1),d=Math.hypot(o.x-r.x,o.z-r.z),k=(d-want)/d;if(step(r.x+(o.x-r.x)*k,r.z+(o.z-r.z)*k,sp,1)<0){done=true;r.plan=[];break}a=c.a||'walk';break}
+        const sp=r.st.spd*(PACE[c.a]||1.1),d=Math.hypot(o.x-r.x,o.z-r.z),k=(d-want)/d;if(step(r.x+(o.x-r.x)*k,r.z+(o.z-r.z)*k,sp,1)<0){done=true;r.plan=[];break}a=c.a||'walk';break}
       case'pounce':{const o=c.o;if(!c.T){c.T=.7;c.t0={x:r.x,z:r.z};const fo=o.item&&FUR.get(o.id),stop=fo?frad(fo)+hl(r)+.15*r.st.s:o.rig?cr(o)+hl(r)+.1:.6*r.st.s,d=Math.hypot(o.x-r.x,o.z-r.z),k=Math.max(0,d-stop)/Math.max(d,.01);c.l={x:r.x+(o.x-r.x)*k,z:r.z+(o.z-r.z)*k};if(!walkable(r.pl,c.l.x,c.l.z,.2))c.l={...c.t0};sfx('boing')}  // 撲到家具、別隻雪豹的前面剛好碰到，不是撲進去
         const j=Math.min(1,r.t/c.T);r.jt=j;r.x=lerp(c.t0.x,c.l.x,j);r.z=lerp(c.t0.z,c.l.z,j);r.y=PL[r.pl].y+.5*4*j*(1-j);a='air';turn(r,angTo(r,o.x,o.z),dt,10);
         if(r.t>=c.T){r.y=PL[r.pl].y;done=true;c.fn?.(r)}break}
       case'circle':{const o=c.o;if(c.a0===undefined){c.a0=Math.atan2(r.z-o.z,r.x-o.x);c.R=Math.max(1,Math.hypot(r.x-o.x,r.z-o.z))}const an=c.a0+r.t*1.1,nx=o.x+Math.cos(an)*c.R,nz=o.z+Math.sin(an)*c.R;
         if(walkable(r.pl,nx,nz,.2)){turn(r,Math.atan2(nx-r.x,nz-r.z),dt,8);r.x=nx;r.z=nz}r.ph+=dt*6;a='walk';if(r.t>4)done=true;break}
-      case'chase':{const g=c.fu.g.position;if(!FUR.has(c.fu.d.id)||r.t>6||Math.hypot(g.x-r.x,g.z-r.z)<.8*r.st.s+.3){done=true;break}if(step(g.x,g.z,r.st.spd*2.6*(c.s||1),1)<0)done=true;a=c.a||'run';break}
+      case'chase':{const g=c.fu.g.position;if(!FUR.has(c.fu.d.id)||r.t>6||Math.hypot(g.x-r.x,g.z-r.z)<.8*r.st.s+.3){done=true;break}if(step(g.x,g.z,r.st.spd*4*(c.s||1),1)<0)done=true;a=c.a||'run';break}
       case'follow':{const mo=LEO.get(c.id);if(!mo||mo.pl!==r.pl||mo.held||mo.gone||r.t>c.d){done=true;break}
         const ms=mo.st.s,bx=mo.x-Math.sin(mo.hd)*1.2*ms+Math.cos(mo.hd)*c.off*ms,bz=mo.z-Math.cos(mo.hd)*1.2*ms-Math.sin(mo.hd)*c.off*ms,d=Math.hypot(bx-r.x,bz-r.z);
-        if(d>.25){const sp=Math.min(3,.6+d*1.2)*r.st.spd;step(bx,bz,sp,1);a=sp>2?'run':'walk'}else{turn(r,mo.hd,dt,3);a=mo.cur?.k==='do'&&RESTA.has(mo.cur.a)?'sit':'stand'}break}
+        if(d>.25){const sp=Math.min(4.6,.6+d*1.2)*r.st.spd;step(bx,bz,sp,1);a=sp>3*r.st.spd?'run':sp>1.7*r.st.spd?'trot':'walk'}else{turn(r,mo.hd,dt,3);a=mo.cur?.k==='do'&&RESTA.has(mo.cur.a)?'sit':'stand'}break}
       default:done=true}
     if(r.gwS){r.gwS=0;a='stand'}  // 停下來讓路的時候是站著，不是原地踏步
     if(done)r.cur=null}
@@ -2491,14 +2597,16 @@ function tickLeo(r,dt,T){const l=r.l;let a='stand',pt=r.t;
   const n=l.n;n.energy=clamp(n.energy+(RESTA.has(a)?(a==='sleep'?.45:.15):r.held?0:-.045)*dt);n.fun=clamp(n.fun+(PLAYA.has(a)?.35:-.006)*dt);n.full=clamp(n.full-dt*(restDay()?.00032:.00064),0,100);n.tl=clamp((n.tl??20)+dt*.003+(r.lastA==='sleep'&&a!=='sleep'&&!RESTA.has(a)?12:0));r.lastA=a;  // 想上廁所：慢慢累積，睡醒的時候一下子多一點
   if(r.ex&&(r.ex.t-=dt)<=0)r.ex=null;
   if(r.cur){const fo=furOf(r,r.cur);if(fo)furPoke(fo,a,r,dt)}  // 正在用的家具跟著反應
-  const md=mood(l,r);r.md=md;const h=hour(),tp=faceOn(Object.assign({},P0,FEEL[md],(POSES[a]||POSES.stand)(pt,r)),r,a,h<5.5||h>20),kk=1-Math.exp(-dt*12);
-  if(!r.held&&!r.fall){const tk=tailHit(r);tp.tY+=tk.y;tp.tP+=tk.p}  // 尾巴碰到東西就繞開
+  const md=mood(l,r);r.md=md;const h=hour(),tp=faceOn(Object.assign({},P0,FEEL[md],(POSES[a]||POSES.stand)(pt,r)),r,a,h<5.5||h>20),qk=SNAPPY[a]||12;r.qk=qk<(r.qk||12)?Math.max(qk,r.qk-dt*160):Math.min(qk,(r.qk||12)+dt*130);const kk=1-Math.exp(-dt*r.qk);
+  // 跑步轉彎：身體往彎道內側傾、背彎向彎道、尾巴甩向另一邊平衡
+  {const dh=r.hd-hd0,yr=dt>0?Math.atan2(Math.sin(dh),Math.cos(dh))/dt:0;r.yr=(r.yr||0)+(yr-(r.yr||0))*(1-Math.exp(-dt*9));if(a==='run'||a==='flee'||a==='trot'){const q=clamp(r.yr*.1,-.5,.5);tp.roll-=q*.36;tp.sy+=q*.9;tp.tY-=q*1.1}}
+  if(!r.held&&!r.fall&&!tp.tm){const tk=tailHit(r);tp.tY+=tk.y;tp.tP+=tk.p}  // 尾巴碰到東西就繞開
   microTick(r,tp,a,dt);
   for(const k of NUMK)r.p[k]+=(tp[k]-r.p[k])*kk;r.p.eye=tp.eye;r.p.mouth=tp.mouth;
   // 行為觀察圖鑑：每種動作第一次出現時記下哪一天、哪一隻
   if(r.a!==a&&POSEN[a])seen('p_'+a,r.l);
-  r.rig.obs=r.held||r.fall?null:tailObs(r);r.a=a;applyPose(r.rig,r.p,T,!AIRA.has(a)&&!r.held&&!r.fall);secMo(r.rig,dt,T,r);
-  const R0=r.rig.root;R0.position.set(r.x,r.y+r.p.lift,r.z);R0.rotation.y=r.hd;
+  r.rig.obs=r.held||r.fall?null:tailObs(r);r.a=a;r.tl=Math.abs(tl)>.01?tl:(r.tl||0)*Math.exp(-dt*14);if(Math.abs(r.tl)<.01)r.tl=0;applyPose(r.rig,r.p,T,!AIRA.has(a)&&!r.held&&!r.fall&&!r.tl);secMo(r.rig,dt,T,r);
+  const R0=r.rig.root;R0.position.set(r.x,r.y+r.p.lift,r.z);R0.rotation.set(r.tl,r.hd,0,'YXZ');
   const gy=PL[Math.max(0,hi(r.x,r.z))].y,ss=1.45*r.st.s*clamp(1-(r.y-gy)*.25,.4,1);r.rig.sh.position.set(r.x,gy+.02,r.z);r.rig.sh.scale.set(ss,ss,1)}
 // ---------- 飼養員的手：摸摸、搔癢、梳毛、親手放食物、餵奶瓶時從鏡頭那邊伸過來，做完收回 ----------
 // 兩種樣子：綠色工作手套（動物園飼養員常戴），或素手配淺藍袖子；「小工具」頁可以換或關掉
@@ -2549,7 +2657,7 @@ function handTick(dt,T){HAND.arm.visible=false;document.body.classList.toggle('p
   if(k.k==='pet'||k.k==='brush'||k.k==='follow')r.rig.rip=1;
   tg.addScaledVector(fw,sw);const ap=handPose(r,k.p,tg);HAND.g.position.copy(tg).addScaledVector(ap,off).lerp(HE,(1-e)*.9);armPose();
   HAND.fing.forEach((f,i)=>f.rotation.x=wig+Math.sin(T*9+i)*.05*(k.k==='scritch'?3:1));if(CAM.position.distanceTo(tg)>11)HAND.arm.visible=HAND.g.visible=false;else HAND.g.visible=true}  // 鏡頭很遠就不伸手，手臂才不會長得離譜
-const AIRA=new Set(['dangle','air','vair','plunge','boing']);
+const AIRA=new Set(['dangle','air','vair','plunge','boing','wclimb','wdown','haul']);
 function landed(r){const l=r.l,steps=[{k:'do',a:'land',d:.35},{k:'do',a:'shake',d:1.1}];
   dropRing(null);if(r.dropOn&&FUR.has(r.dropOn.fu?.d.id)||r.dropOn?.gift&&GIFTM.has(r.dropOn.gift.id)){const t=r.dropOn;r.dropOn=null;if(r.grumpy)r.annoy=6;useOn(r,t);r.plan.unshift(steps[0]);r.cur=null;r.t=0;if(!r.grumpy)say(r,'♪');return}r.dropOn=null;  // 放到家具上：落地就直接去玩，不先甩毛
   if(r.cub){steps.push({k:'do',a:'mew',d:1.6,snd:'mew',si:1});if(LEO.has(l.mom))steps.push({k:'follow',id:l.mom,d:8,off:.4})}
@@ -2570,7 +2678,7 @@ function say(r,txt,col){const e=document.createElement('div');e.className='fx';e
   const now=performance.now();r.fxs=(r.fxs||[]).filter(t=>now-t<1400);const k=r.fxs.length;r.fxs.push(now);
   const b=cv.getBoundingClientRect();e.style.left=(V.x+1)/2*b.width+'px';e.style.top=(1-V.y)/2*b.height-k*24+'px';requestAnimationFrame(()=>{e.style.transform='translate(-50%,-150%)';e.style.opacity='0'});setTimeout(()=>e.remove(),1500)}
 function tapLeo(r,part){select(r.l.id);const l=r.l,n=l.n,now=performance.now();r.taps=r.taps.filter(t=>now-t<4000);r.taps.push(now);
-  if(r.held||r.fall||r.cur?.k==='jump')return;
+  if(r.held||r.fall||JUMPS.has(r.cur?.k))return;
   if(r.taps.length>=6){r.annoy=8;n.bond=clamp(n.bond-3);const p=rndPt(r.pl);interrupt(r,[{k:'do',a:'hiss',d:1.4,snd:'snarl'},{k:'goto',x:p.x,z:p.z},{k:'do',a:'sulk',d:5}]);say(r,'哼');return}
   if(asleep(r))return wakeUp(r);
   if((r.md==='annoyed'||n.bond<20)&&part!=='paw'){const hot=r.annoy>3;handGo(r,part,[['pull',.7]]);interrupt(r,hot?[{k:'do',a:'hiss',d:1.2,snd:'hiss'},{k:'do',a:'tailflick',d:1.5}]:[{k:'do',a:'crouch',d:1.2,face:camPt(),snd:'growl'},{k:'do',a:'tailflick',d:1.5}]);r.annoy=5;say(r,hot?'嘶':'嗚…');return}
@@ -2613,7 +2721,7 @@ function dragTgt(ev,r){rayAt(ev);const h=ray.intersectObject(furGrp,true)[0];
   if(h){let o=h.object;while(o&&!o.userData.fid&&!o.userData.gid)o=o.parent;const fu=o&&FUR.get(o.userData.fid),gx=o&&GIFTM.get(o.userData.gid);
     if(fu&&USEB[fu.it.use])return{fu};if(gx)return{gift:gx.o}}
   return dropTarget(r,.9)}
-function dragTo(ev){const r=PD.held;rayAt(ev);PLANE.constant=-PD.py;if(!ray.ray.intersectPlane(PLANE,V))return;const d=Math.hypot(V.x,V.z),M=GR-1.5;if(d>M){V.x*=M/d;V.z*=M/d}r.x=V.x;r.z=V.z;r.y=PD.py-1.05*r.st.s;turn(r,CAM.rotation.y+Math.PI,.05,10);
+function dragTo(ev){const r=PD.held;rayAt(ev);PLANE.constant=-PD.py;if(!ray.ray.intersectPlane(PLANE,V))return;const d=Math.hypot(V.x,V.z),M=GR-1.5;if(d>M&&hi(V.x,V.z)<1){V.x*=M/d;V.z*=M/d}r.x=V.x;r.z=V.z;r.y=PD.py-1.05*r.st.s;turn(r,CAM.rotation.y+Math.PI,.05,10);
   const t=dragTgt(ev,r);if((t?.fu||t?.gift)!==(PD.tgt?.fu||PD.tgt?.gift)&&t){sfx('pop',1.4,.25);buzz(8)}PD.tgt=t;dropRing(t)}
 // 放下時有目標家具：直接落在那件家具旁邊（同一塊地），牠一落地就去玩
 function dropBeside(r,t){const o=t.fu?t.fu.d:t.gift,k=t.fu?frad(t.fu)+cr(r)*.6+.15:.45,a0=Math.atan2(r.x-o.x,r.z-o.z)||0;
@@ -2718,7 +2826,7 @@ function updCam(dt){if(camMode==='comp'&&COMP){compCam(dt);return}
   if(camMode==='follow'&&!CAMGO&&!PD?.held){const r=CAMV&&VZ?VZ:LEO.get(SEL);if(r){const f=(r.cur?.you?.75:.4)*r.st.s;V.set(r.x+Math.sin(r.hd)*f,r.y+.6,r.z+Math.cos(r.hd)*f).sub(CTL.target);V.x*=1-Math.exp(-dt*(S.rm?1.5:3));V.z*=1-Math.exp(-dt*(S.rm?1.5:3));V.y*=1-Math.exp(-dt*.8);CTL.target.add(V);
     // 牠自己走過來的時候鏡頭留在原地等牠；蹭你的時候畫面跟著輕輕晃
     if(!(r.cur?.you||r.plan?.some(s=>s.you)))CAM.position.add(V);const w=!S.rm&&r.cur?.you&&(r.a==='rub'||r.a==='cheek')?Math.sin(r.t*5)*.03:0;CAM.position.x+=w-(updCam.w||0);updCam.w=w;if(LOWC)camSink(dt)}}  // 高低跟得慢一點：跳上跳下時畫面不會跟著上下晃
-  CTL.update();const t=CTL.target,d=Math.hypot(t.x,t.z);if(d>GR-1){t.x*=(GR-1)/d;t.z*=(GR-1)/d}t.y=clamp(t.y,0,6);camClear(dt)}
+  CTL.update();const t=CTL.target,d=Math.hypot(t.x,t.z);const M=hi(t.x,t.z)>0?GR+7:GR-1;if(d>M){t.x*=M/d;t.z*=M/d}t.y=clamp(t.y,0,6);camClear(dt)}
 // 鏡頭不鑽進岩台、不被岩台擋住：鏡頭要在腳下地面上面，鏡頭和看的地方之間有岩台就把鏡頭慢慢抬高（看的點和腳邊各查一次，免得只露出頭、身體被岩台遮住）
 const CRAY=new THREE.Raycaster(),CDV=new THREE.Vector3();
 function camClear(dt){const t=CTL.target,c=CAM.position,j=hi(c.x,c.z);let lift=j>=0?PL[j].y+.8-c.y:0;
