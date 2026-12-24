@@ -258,7 +258,7 @@ header{padding-top:max(12px,env(safe-area-inset-top))}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
-const VER=5;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
+const VER=6;   // 版本編號：網頁和 App 都顯示這個，每次更新加 1（安裝檔的版號也讀這一行）
 // ---------- 小工具 ----------
 const $=s=>document.querySelector(s);
 const f=n=>Math.round(n*10)/10;
@@ -718,12 +718,12 @@ for(const p of PL)if(p.lock){const g=grp();
 // 場地：每個場地有自己的岩台排法、顏色、外圍景色和霧。岩台數量一樣多，鎖住的三個區域位置不變
 // L 是 13 座岩台 [x,z,半徑,高]（還沒乘 WK），順序對應 PL 的 1-8 和 13-17；第一個場地用原本的排法
 const HABS=[
- {id:'rock',n:'雪岩坡',c:0,d:'高高低低的岩台和雪堆，最像雪豹老家的山坡',gnd:'#f1f6fb',col:['#aeb6c4','#b9c0cc','#a5aebd'],cap:'#ffffff',seg:9,fog:[55,150],ring:'snow',trees:22},
+ {id:'rock',n:'雪岩坡',c:0,d:'高高低低的岩台和雪堆，最像雪豹老家的山坡',gnd:'#f1f6fb',col:['#aeb6c4','#b9c0cc','#a5aebd'],cap:'#f8fbff',seg:9,fog:[55,150],ring:'snow',trees:22},
  {id:'pine',n:'雪松林',c:30000,d:'松樹圍起來的林子，岩台換成大樹墩，躲起來很方便',gnd:'#eef4ef',col:['#9a7458','#8a6a50','#a67f60'],cap:'#e8cfa8',seg:14,fog:[45,135],ring:'log',trees:44,
   L:[[-7,-4,2.6,.7],[-7.5,-6.2,1.4,1.9],[5,-6,2.4,1.1],[7.5,-8,1.6,2.4],[-2,7,2,.6],[8,3,2.2,1.4],[0,-3,1.4,.5],[-4,1.5,1.2,1],[3,11,2,1.6],[-6,-12,2.2,1.2],[11,-3,1.6,.9],[-10,4,1.8,1.5],[9,10,2,.8]]},
- {id:'meadow',n:'高山花甸',c:50000,d:'夏天的山上草原，矮矮的草丘和小花，適合曬太陽打滾',gnd:'#dff0d2',col:['#9fc48a','#a9cd93','#93b97f'],cap:'#c9e6b4',seg:16,fog:[60,160],ring:'flower',trees:10,
+ {id:'meadow',n:'高山花甸',c:50000,d:'夏天的山上草原，矮矮的草丘和小花，適合曬太陽打滾',gnd:'#d3e9c4',col:['#9fc48a','#a9cd93','#93b97f'],cap:'#c9e6b4',seg:16,fog:[60,160],ring:'flower',trees:10,
   L:[[-6,-5,3,.5],[-6.5,-6.5,1.8,1.3],[6,-5,3,.6],[6.5,-6.5,1.6,1.5],[0,6,2.6,.4],[-3,-10,2,1.5],[4,1,1.4,.9],[-8,3,2,.7],[6,10,2.2,1.6],[-1,-1,1.2,.35],[11,-6,2,1.1],[-3,12,1.6,1],[10,8,1.4,.5]]},
- {id:'canyon',n:'霧谷溪澗',c:80000,d:'兩邊是高高的石柱，谷底有霧，跳上跳下最過癮',gnd:'#e4e9ee',col:['#8f98a8','#9aa3b2','#858e9e'],cap:'#eef2f6',seg:7,fog:[22,105],ring:'cliff',trees:8,
+ {id:'canyon',n:'霧谷溪澗',c:80000,d:'兩邊是高高的石柱，谷底有霧，跳上跳下最過癮',gnd:'#e4e9ee',col:['#8f98a8','#9aa3b2','#858e9e'],cap:'#f6f9fd',seg:7,fog:[22,105],ring:'cliff',trees:8,
   L:[[-8,-5,3.2,1.2],[-9,-7.5,2,2.6],[-9.5,-9,1.3,3.9],[8,-5,3.2,1.3],[9,-7.5,2,2.7],[10,-9.4,1.3,3.8],[-2,5,2,.7],[3,2,1.6,1.1],[5,11,2.4,1.6],[-5,-13,2,1.4],[11.5,-2,2,1.5],[-11,5,2,1.2],[0,-6,1.4,.5]]},
  {id:'house',n:'暖暖冬屋',c:120000,d:'有窗戶的室內房間，木頭層架加上會發熱的暖石，下雪天也暖暖的',gnd:'#f0cfa2',col:['#c49a6c','#b78d60','#cfa678'],cap:'#f7dcb4',seg:4,fog:[60,160],ring:'wall',trees:0,warm:1,
   L:[[-7,-6,2.4,.8],[-8,-8,1.4,2],[7,-6,2.4,.8],[8,-8,1.4,2],[0,5,2.2,.5],[-5,2,1.6,1.2],[5,2,1.6,1.2],[0,-4,1.4,.45],[4,11,2,1.5],[-4,-11,1.8,1.1],[11,-3,1.6,1],[-10,5,1.6,1.5],[8,9,1.4,.6]]}];
@@ -767,11 +767,11 @@ function ledge(r,h,kind,hex,seed){const rd=rng(Math.round(seed*97)+5),rock=kind=
   const PV=[],M=A.length,pos=[],col=[],uv=[],ix=[],base=new THREE.Color(hex),snow=new THREE.Color('#f4f8fc'),dirt=new THREE.Color('#9a8a70'),c=new THREE.Color(),E=A.map(([a,i])=>out(a,i)),su=Math.max(1,Math.round(6.283*r/2.2));
   Y.forEach((y,yi)=>{const v=(y-b0)/(h-b0),li=Math.min(LY.length-1,LY.findIndex(l=>y<=l[1]+1e-6)),l=LY[li],top=li===LY.length-1,edge=Math.abs(y-l[1])<1e-6&&!top;
     for(let k=0;k<=M;k++){const[a0,i]=A[k%M],a=a0,ca=Math.cos(a),sa=Math.sin(a),near=Math.min(k%10,10-k%10),w=top?.35:1;let d=l[2+i]*w;if(near===0)d=(d+l[2+(i+n-1)%n]*w)/2;
-      // 層和層之間往內縮成一道縫，塊和塊之間有直的裂縫，貼地的地方往外斜
-      if(rock){d-=edge?.07:0;d-=near===0&&V[i][2]<.7&&!(top&&y===h)?.1:0;d+=.05*nz3(ca*r*1.6+seed,y*2.1,sa*r*1.6)+.16*(1-ssm(0,.22,v))}
+      // 層和層之間往內縮成一道縫，塊和塊之間有直的裂縫，貼地的地方往外斜；岩層的線跟著起伏，表面再加一層小凹凸，才不會像一片片疊起來的板子
+      if(rock){d-=edge?.07:0;d-=near===0&&V[i][2]<.7&&!(top&&y===h)?.1:0;d+=.05*nz3(ca*r*1.6+seed,y*2.1,sa*r*1.6)+.05*(nz3(ca*r*4.3+seed,y*5.5+li,sa*r*4.3)-.2)+.16*(1-ssm(0,.22,v))}
       else if(stump)d=.05*Math.sin(a*26+seed+y*.8)+.02*nz3(a*5,y*3,seed)+.4*Math.pow(1-v,3)*Math.pow(Math.max(0,Math.cos(a*2.5+seed)),2);
       else d=.42*Math.pow(1-v,2)-.1*v*v+.06*nz3(ca*r+seed,y*1.5,sa*r);
-      if(y===h)d-=rock?.04:.02;const R=E[k%M]+d,yy=kind==='grass'?b0+v*(h-.2-b0):y===h?h-.05:yi===0?y:Math.min(h-.09,y+.06*Math.sin(a+seed)*(rock?1:0));pos.push(ca*R,yy,sa*R);
+      if(y===h)d-=rock?.04:.02;const R=E[k%M]+d,wv=rock?(.13*nz3(ca*r*.7+li*1.7,seed,sa*r*.7)+.05*Math.sin(a*5+li*2+seed))*Math.min(1,v*4)*Math.min(1,(1-v)*4):0,yy=kind==='grass'?b0+v*(h-.2-b0):y===h?h-.05:yi===0?y:Math.min(h-.09,y+wv);pos.push(ca*R,yy,sa*R);
       // 貼圖沿著岩壁表面的實際長度走，往外斜的地方才不會被拉長；岩壁最高只到頂面下面一點，不會從雪的邊緣冒出來
       const o=PV[k];PV[k]=[R,yy,o?o[2]+Math.hypot(R-o[0],yy-o[1]):0];uv.push(k/M*su,PV[k][2]/2.2);
       const f=V[i][2]*.14+.88+(rock?l[2+i]*.5:0);if(stump)c.copy(base).multiplyScalar((.66+.34*v)*(.88+.14*Math.sin(a*26+seed+y*.8)));else c.copy(base).multiplyScalar((.68+.32*v)*f*(rock&&(edge||near===0)?.66:1));
@@ -788,11 +788,11 @@ function ledge(r,h,kind,hex,seed){const rd=rng(Math.round(seed*97)+5),rock=kind=
     let R,y,f=1;if(q<lee){R=e*T[q];y=.02*nz3(ca*R*.9+seed,1,sa*R*.9)+(stump?0:.07*sh*ssm(.75,.93,T[q])-(kind==='grass'?.16*ssm(.78,1,T[q]):.02*ssm(.95,1,T[q])))}else{const s=q-lee;R=e+[.05,.03,-.07][s];y=-dr*[.4,1,1.02][s]-(kind==='grass'?.13:0);f=[.97,.88,.7][s]}
     cp.push(ca*R,h+y,sa*R);cu.push(ca*R/r*.5+.5,sa*R/r*.5+.5);
     // 樹墩：背風那側積一點薄雪，其他地方看得到年輪
-    if(stump&&sh*T[q]>.55+.2*nz3(ca*R*2,seed,sa*R*2))cc.push(1.25,1.45,1.85);else cc.push(f,f,Math.min(1,f*1.04));
+    if(stump&&q<lee){const w=ssm(.4,.85,sh*T[q]+.25*nz3(ca*R*2,seed,sa*R*2));cc.push(1+.25*w,1+.45*w,1+.85*w)}else cc.push(f,f,Math.min(1,f*1.04));
     const i=1+q*M+k,j=1+q*M+(k+1)%M;if(!q)ci.push(0,j,i);else ci.push(i-M,j-M,j,i-M,j,i)}
   return[g,mk(cp,cc,cu,ci)]}
-// 把很多零件烤成一塊、每塊有自己的顏色（顏色給 null 就用零件自己畫好的頂點顏色）
-function bakeC(parts){const pos=[],nor=[],col=[];for(const[g,mx,c]of parts){const q0=g.clone().applyMatrix4(mx),q=q0.index?q0.toNonIndexed():q0,n=q.attributes.position.count;pos.push(...q.attributes.position.array);nor.push(...q.attributes.normal.array);if(c==null)col.push(...q.attributes.color.array);else{_vc.set(c);for(let i=0;i<n;i++)col.push(_vc.r,_vc.g,_vc.b)}q.dispose()}
+// 把很多零件烤成一塊、每塊有自己的顏色（顏色給 null 就用零件自己畫好的頂點顏色，零件有深淺的就乘上去）
+function bakeC(parts){const pos=[],nor=[],col=[];for(const[g,mx,c]of parts){const q0=g.clone().applyMatrix4(mx),q=q0.index?q0.toNonIndexed():q0,n=q.attributes.position.count;pos.push(...q.attributes.position.array);nor.push(...q.attributes.normal.array);if(c==null)col.push(...q.attributes.color.array);else{_vc.set(c);const k=q.attributes.color;for(let i=0;i<n;i++)col.push(_vc.r*(k?k.getX(i):1),_vc.g*(k?k.getY(i):1),_vc.b*(k?k.getZ(i):1))}q.dispose()}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
 const MX=(p,s,r=[0,0,0])=>new THREE.Matrix4().compose(new THREE.Vector3(...p),new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)),new THREE.Vector3(...s));
 const cvs=(n,fn)=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');fn(x,n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
@@ -800,7 +800,7 @@ const wrap9=(n,f)=>{for(const dx of[-n,0,n])for(const dy of[-n,0,n])f(dx,dy)};
 // 雪地紋理：淡藍灰的雪紋、細細的亮點、幾串小腳印。顏色乘上去，所以草地、木地板也只是多一點顆粒感
 // 雪地貼圖：每團陰影、每個腳印都往四周各畫一次，鋪開來接縫不會出現方格
 const SNOWT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=rng(77);x.fillStyle='#fff';x.fillRect(0,0,256,256);
-  for(let i=0;i<60;i++){const px=r()*256,py=r()*256,rr=12+r()*34;wrap9(256,(dx,dy)=>{const g=x.createRadialGradient(px+dx,py+dy,1,px+dx,py+dy,rr);g.addColorStop(0,'rgba(196,210,228,.35)');g.addColorStop(1,'rgba(196,210,228,0)');x.fillStyle=g;x.fillRect(px+dx-rr,py+dy-rr,rr*2,rr*2)})}
+  for(let i=0;i<60;i++){const px=r()*256,py=r()*256,rr=12+r()*34;wrap9(256,(dx,dy)=>{const g=x.createRadialGradient(px+dx,py+dy,1,px+dx,py+dy,rr);g.addColorStop(0,'rgba(206,218,234,.2)');g.addColorStop(1,'rgba(196,210,228,0)');x.fillStyle=g;x.fillRect(px+dx-rr,py+dy-rr,rr*2,rr*2)})}
   for(let i=0;i<220;i++){x.fillStyle=r()<.5?'rgba(255,255,255,.9)':'rgba(176,192,214,.45)';x.fillRect(r()*256,r()*256,1+r()*1.5,1+r()*1.5)}
   for(let t=0;t<3;t++){let px=r()*256,py=r()*256;const a=r()*6.28;for(let k=0;k<7;k++){x.fillStyle='rgba(168,184,208,.4)';const s=k%2?4:-4;wrap9(256,(dx,dy)=>{x.beginPath();x.ellipse(px+dx+Math.cos(a+1.57)*s,py+dy+Math.sin(a+1.57)*s,3,2.2,a,0,6.28);x.fill()});px+=Math.cos(a)*11;py+=Math.sin(a)*11}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t})();
@@ -823,6 +823,8 @@ const SNOWB=cvs(256,(x,n)=>{const r=rng(81);x.fillStyle='#808080';x.fillRect(0,0
   for(let y=0;y<n;y++){const v=128+22*Math.sin(y/n*6.283*9+Math.sin(y/n*6.283*2)*1.4);x.fillStyle=`rgb(${v|0},${v|0},${v|0})`;x.fillRect(0,y,n,1)}
   for(let i=0;i<160;i++){const px=r()*n,py=r()*n,rr=2+r()*6;wrap9(n,(dx,dy)=>{const g=x.createRadialGradient(px+dx,py+dy,0,px+dx,py+dy,rr);g.addColorStop(0,'rgba(60,60,60,.45)');g.addColorStop(1,'rgba(60,60,60,0)');x.fillStyle=g;x.fillRect(px+dx-rr,py+dy-rr,rr*2,rr*2)})}});
 const ROCKM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD,map:ROCKT,bumpMap:ROCKB,bumpScale:3});
+// 樹墩側面的樹皮
+const BARKM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});
 const SNOWC=new Map();function SNM(col,rep){const k=col+rep;if(!SNOWC.has(k)){const t=SNOWT.clone(),b=SNOWB.clone();t.repeat.set(rep,rep);b.repeat.set(rep*2,rep*2);t.needsUpdate=b.needsUpdate=true;const m=new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,map:t,bumpMap:b,bumpScale:1.5});SNOWC.set(k,m);scanSnow(m)}return SNOWC.get(k)}
 // 樹墩的年輪：一圈圈深淺不一的木紋，幾道從中間裂開的縫
 const RINGT=cvs(512,(x,n)=>{const r=rng(63);x.fillStyle='#e6cba2';x.fillRect(0,0,n,n);for(let R=n*.5,i=0;R>4;R-=3+r()*7,i++){x.strokeStyle=`rgba(${i%2?'150,104,62':'176,130,84'},${.25+r()*.4})`;x.lineWidth=1.5+r()*2.5;x.beginPath();for(let a=0;a<=6.3;a+=.1){const k=R*(1+.018*Math.sin(a*3+R*.02)+.012*Math.sin(a*7+1));x.lineTo(n/2+Math.cos(a)*k,n/2+Math.sin(a)*k)}x.stroke()}
@@ -834,13 +836,16 @@ const PLANKT=cvs(512,(x,n)=>{const r=rng(21);for(let i=0;i<8;i++){const y=i*64;l
     if(r()<.35){x.strokeStyle='rgba(110,70,40,.3)';x.beginPath();x.ellipse(px+30+r()*(w-60),y+18+r()*28,8,4,0,0,6.283);x.stroke()}x.fillStyle='rgba(70,44,26,.6)';x.fillRect(px,y,2,64);for(const q of[14,50])x.fillRect(px+7,y+q,3,3);px+=w}x.fillStyle='rgba(70,44,26,.6)';x.fillRect(0,y,n,2)}});
 PLANKT.colorSpace=THREE.SRGBColorSpace;
 const PLKM=new Map();function PLK(col,rep){const k=col+rep;if(!PLKM.has(k)){const t=PLANKT.clone();t.repeat.set(rep,rep);t.needsUpdate=true;PLKM.set(k,new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,map:t,bumpMap:t,bumpScale:1.2}))}return PLKM.get(k)}
-// 岩石和雪地的掃描細節（Poly Haven CC0：岩壁 rock_face_03、雪地 snow_02，產生程式 bl/scan/prep.py）：讀到就換掉手畫的凹凸，加上凹處的陰影；讀不到照舊
+// 岩石和雪地的掃描細節（Poly Haven CC0：岩壁 cliff_side、樹皮 bark_brown_02、雪地 snow_02，產生程式 bl/nature_out.py、bl/scan/prep.py）：讀到就換掉手畫的凹凸，加上凹處的陰影；讀不到照舊
+// 放在 claude.ai 上時，精修檔是另外上傳的資源，網址寫在 BKU；自己架站時就讀旁邊的 bake 資料夾
+const BKU=/*BKU*/{};
+function bku(f){return BKU[f]||'bake/'+f}
 const SCAN={};
 function scanTex(){if(SCAN.st)return;SCAN.st=1;try{const L=new THREE.TextureLoader(),ld=(f,cb)=>L.load(bku(f),t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;cb(t)});
-  ld('rock_n.webp',n=>ld('rock_ao.jpg',ao=>{SCAN.rock={n,ao};scanRock()}));ld('snow_n.webp',n=>ld('snow_ao.jpg',ao=>{SCAN.snow={n,ao};for(const m of[...SNOWC.values(),...SNMV.values()])scanSnow(m)}))}catch{}}
-function scanRock(){const{n,ao}=SCAN.rock;n.repeat.set(3,1);ao.repeat.set(3,1);Object.assign(ROCKM,{bumpMap:null,normalMap:n,aoMap:ao,aoMapIntensity:.8});ROCKM.normalScale.set(1.1,1.1);ROCKM.needsUpdate=true}
+  ld('rock_n.webp',n=>ld('rock_ao.jpg',ao=>ld('rock_d.webp',d=>{SCAN.rock={n,ao,d};scanRock()})));ld('bark_n.webp',n=>ld('bark_d.webp',d=>{d.colorSpace=THREE.SRGBColorSpace;Object.assign(BARKM,{map:d,normalMap:n});BARKM.needsUpdate=true}));ld('snow_n.webp',n=>ld('snow_ao.jpg',ao=>{SCAN.snow={n,ao};for(const m of SNOWC.values())scanSnow(m)}))}catch{}}
+function scanRock(){const{n,ao,d}=SCAN.rock;d.colorSpace=THREE.SRGBColorSpace;Object.assign(ROCKM,{map:d,bumpMap:null,normalMap:n,aoMap:ao,aoMapIntensity:.8});ROCKM.normalScale.set(1.1,1.1);ROCKM.needsUpdate=true}
 function scanSnow(m){if(!SCAN.snow||m.userData.scan)return;m.userData.scan=1;const r=m.bumpMap?.repeat.x/2||9,n=SCAN.snow.n.clone(),ao=SCAN.snow.ao.clone();n.repeat.set(r*.75,r*.75);ao.repeat.copy(n.repeat);n.needsUpdate=ao.needsUpdate=true;
-  Object.assign(m,{bumpMap:null,normalMap:n,aoMap:ao,aoMapIntensity:.6});m.normalScale.set(.6,.6);m.needsUpdate=true}
+  Object.assign(m,{bumpMap:null,normalMap:n,aoMap:ao,aoMapIntensity:.2});m.normalScale.set(.6,.6);m.needsUpdate=true}
 scanTex();
 // 雪松：每一層是一圈往下垂的枝條（邊緣一叉一叉、長短不一），枝條上面積雪、尖端露出綠色、底下暗；三種造型輪流用
 const TREEG=new Map();function treeGeo(v,tip){const k=v+tip;if(TREEG.has(k))return TREEG.get(k);const P=[],r=rng(v*131+9),cy=new THREE.CylinderGeometry(1,1,1,9),n=7,SG=27,sn=new THREE.Color(tip),gs=[new THREE.Color('#3f7d66'),new THREE.Color('#4c8c74'),new THREE.Color('#5a9c80')],dk=new THREE.Color('#2f5f50'),c=new THREE.Color();
@@ -866,18 +871,32 @@ function mountGeo(h){const cn=new THREE.ConeGeometry(1,1,16,8),P=[],snow=h.id===
   const pos=[],nor=[],col=[];for(const g of P){const q=g.toNonIndexed();q.computeVertexNormals();pos.push(...q.attributes.position.array);nor.push(...q.attributes.normal.array);col.push(...q.attributes.color.array)}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return o}
 // 地面散落的小石頭、草叢、小雪堆：用 InstancedMesh，幾百個只花一次繪圖呼叫；只放在平地上，不會長進岩台裡
+// 草葉是薄片，兩面都要畫
+const GRASSM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD,side:THREE.DoubleSide});
+// 薄片的背面也照正面的方向打光：預設會把背面當成朝下，草和樹枝有一半會變成灰黑色
+const thinLit=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))};GRASSM.onBeforeCompile=thinLit;
 // 小石頭：表面凹凸、稜角磨圓
-const PEB=(()=>{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.2*nz3(x*1.7,y*1.7,z*1.7)+.05*nz3(x*5,y*5,z*5);p.setXYZ(i,x*k,y*k,z*k)}return smoothN(g)})(),TUFT=bakeC([0,1,2,3,4].map(i=>[new THREE.ConeGeometry(.05,1,5),MX([Math.cos(i*1.3)*.06,.5,Math.sin(i*1.3)*.06],[1,1-i*.08,1],[Math.cos(i*1.3)*.25,0,Math.sin(i*1.3)*.25]),'#ffffff']));
-function scatter(geo,n,fn){const im=new THREE.InstancedMesh(geo,VTM,n),r=rng(n*31+geo.id),m4=new THREE.Matrix4(),c=new THREE.Color();let k=0;
-  for(let t=0;t<n*4&&k<n;t++){const a=r()*6.283,d=1.2+Math.sqrt(r())*(GR-1.6),x=Math.cos(a)*d,z=Math.sin(a)*d;if(hi(x,z)!==0||nearArea(x,z,.6))continue;const[s,y,col]=fn(r);m4.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*.3,r()*6.28,r()*.3)),new THREE.Vector3(...s));im.setMatrixAt(k,m4);im.setColorAt(k,c.set(col));k++}
-  im.count=k;im.raycast=NORAY;return im}
+const PEB=(()=>{const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.2*nz3(x*1.7,y*1.7,z*1.7)+.05*nz3(x*5,y*5,z*5);p.setXYZ(i,x*k,y*k,z*k)}return smoothN(g)})();
+// 草叢：13 片細長的葉子從根部往外彎，每片三段、越往尖端越細越亮
+const TUFT=(()=>{const P=[],N=[],C=[],r=rng(5);for(let i=0;i<13;i++){const a=i*2.4+r()*.5,ca=Math.cos(a),sa=Math.sin(a),L=.62+r()*.5,b=.12+r()*.5,w=.020+r()*.012,o=r()*.05,V=[];
+    for(let k=0;k<4;k++){const t=k/3,R=o+b*t*t*L,y=L*t*(1-.28*b*t),h=w*(1-t)*(1+.8*t);for(const e of[-1,1])V.push([ca*R-sa*h*e,y,sa*R+ca*h*e,t])}
+    for(let k=0;k<3;k++)for(const j of k<2?[0,1,2,2,1,3]:[0,1,2]){const v=V[k*2+j],c=.62+.5*v[3];P.push(v[0],v[1],v[2]);N.push(ca*.35,.85,sa*.35);C.push(c,c,c)}}
+  const g=new THREE.BufferGeometry();for(const[k,A]of[['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.Float32BufferAttribute(A,3));return g})();
+// 家具壓到的草和小石頭收起來，草才不會從家具裡穿出來；家具拿走再長回來
+let GRASS=[];
+function plantFit(){for(const im of GRASS){let ch=0;for(const q of im.userData.o){const on=![...FUR.values()].some(f=>!f.d.pl&&Math.hypot(f.d.x-q.x,f.d.z-q.z)<frad(f)+.12);if(on===q.on)continue;q.on=on;ch=1;im.setMatrixAt(q.i,on?q.m:_fm.copy(q.m).scale(_fv.setScalar(.001)))}if(ch)im.instanceMatrix.needsUpdate=true}}
+function scatter(geo,n,fn,mt=GRASSM){const im=new THREE.InstancedMesh(geo,mt,n),r=rng(n*31+geo.id),m4=new THREE.Matrix4(),c=new THREE.Color(),o=[];let k=0;
+  for(let t=0;t<n*4&&k<n;t++){const a=r()*6.283,d=1.2+Math.sqrt(r())*(GR-1.6),x=Math.cos(a)*d,z=Math.sin(a)*d;if(hi(x,z)!==0||nearArea(x,z,.6))continue;const[s,y,col]=fn(r);m4.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(r()*.3,r()*6.28,r()*.3)),new THREE.Vector3(...s));im.setMatrixAt(k,m4);im.setColorAt(k,c.set(col));o.push({i:k,x,z,m:m4.clone(),on:true});k++}
+  im.count=k;im.raycast=NORAY;im.userData.o=o;GRASS.push(im);return im}
 if(!PEB.attributes.color)paint(PEB,(x,y,z,c)=>c.setRGB(1,1,1));
 // 雲：幾朵軟軟的雲慢慢飄
 const CLOUDT=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d'),r=rng(91);for(let i=0;i<14;i++){const px=40+r()*176,py=60+r()*30-Math.abs(px-128)*.15,rr=22+r()*26,g=x.createRadialGradient(px,py,2,px,py,rr);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,rr,0,6.283);x.fill()}return new THREE.CanvasTexture(c)})();
 const CLOUDM=new THREE.SpriteMaterial({map:CLOUDT,transparent:true,depthWrite:false,fog:false,opacity:.85}),CLOUDS=new THREE.Group();
 {const r=rng(17);for(let i=0;i<11;i++){const s=new THREE.Sprite(CLOUDM),a=i/11*6.283+r(),d=90+r()*30;s.position.set(Math.cos(a)*d,32+r()*18,Math.sin(a)*d);s.scale.set(34+r()*22,14+r()*8,1);CLOUDS.add(s)}SC.add(CLOUDS)}
 // ---------- 場景裝飾：碎石坡、雪簷、背陰面的雪堆、高山植物、遠一點的岩峰。全部烤成一塊，只花一次繪圖呼叫 ----------
-const SHARD=new THREE.IcosahedronGeometry(1,0),BLOB=new THREE.SphereGeometry(1,8,6),LEAF=new THREE.SphereGeometry(1,6,4),BANK=(()=>{const g=new THREE.SphereGeometry(1,22,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.12*nz3(x*1.8,y*2.2,z*1.8);p.setXYZ(i,x*k,Math.max(-.15,y*k),z*k)}g.computeVertexNormals();return g})(),  // 雪堆：面數加倍、表面隆起不平，近看不會一稜一稜；底部壓平貼地
+const SHARD=new THREE.IcosahedronGeometry(1,0),BLOB=new THREE.SphereGeometry(1,8,6),LEAF=new THREE.SphereGeometry(1,6,4),  // 岩台腳下的雪堆：貼著石壁的一道弧形，靠牆最高、往外慢慢平下去、兩端收尖（跨 1.9 弧度；半徑 1，往外的寬度和高度由 w、h 給）
+  bankGeo=(r,w,h,sd)=>{const N=26,M=6,P=[],I=[];for(let i=0;i<=N;i++){const t=i/N,a=(t-.5)*1.9,k=Math.pow(Math.sin(t*3.14),.7)*(1+.3*nz3(t*7+sd,1,sd));for(let j=0;j<=M;j++){const q=j/M,R=r-.14+(w*k*(1+.25*nz3(t*9,sd,2))+.1)*q;P.push(Math.cos(a)*R,h*k*Math.pow(1-q,1.7)*(1+.2*nz3(t*11+sd,q*3,1))-.02,Math.sin(a)*R);if(i<N&&j<M){const b=i*(M+1)+j,c=b+M+1;I.push(b,c,b+1,b+1,c,c+1)}}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g},
   DOME=new THREE.SphereGeometry(1,10,5,0,6.283,0,1.571),DOT=new THREE.SphereGeometry(1,4,3),STEM=new THREE.CylinderGeometry(1,1,1,4),CYL=new THREE.CylinderGeometry(1,1,1,16);
 function paint2(g,fn){const n=g.attributes.position.count,a=new Float32Array(n*3),c=new THREE.Color();for(let i=0;i<n;i++){fn(i,c);a.set([c.r,c.g,c.b],i*3)}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
 // 岩峰：一層一層的岩層、直的裂溝、圓順的稜線，朝上的面和岩階上積雪，凹處和腳下比較暗。做四種形狀，用實例擺一圈
@@ -895,6 +914,9 @@ for(const p of PL)if(p.lock==='cave'){const rk=new THREE.Mesh(CRAG[0],ROCKM);rk.
 const AOG=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),AOM=new THREE.MeshBasicMaterial({color:'#4c5568',transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
   map:cvs(128,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(.7,'rgba(255,255,255,.5)');g.addColorStop(.78,'rgba(255,255,255,.32)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,n,n)})});
 // 高山植物（原創造型）：墊狀植物上開小花、乾掉的金黃草叢、灰綠葉子的白絨花、矮矮的杜松叢
+function bloom(M,n,c1,c2,mid,h,w){const o=[[STEM,M.clone().multiply(MX([0,h/2,0],[.008,h,.008])),'#6f9a58'],[LEAF,M.clone().multiply(MX([.04,h*.28,.01],[.06,.008,.02],[0,0,.7])),'#7dab63'],[LEAF,M.clone().multiply(MX([-.035,h*.18,-.01],[.05,.008,.018],[0,.3,-.8])),'#6f9a58']];
+  for(let k=0;k<n;k++){const a=k/n*6.283;o.push([LEAF,M.clone().multiply(MX([Math.cos(a)*w*.75,h+w*.18,Math.sin(a)*w*.75],[w*.72,w*.12,w*(n>5?.3:.52)],[0,-a,.38])),k%2?c1:c2])}
+  o.push([DOT,M.clone().multiply(MX([0,h+w*.12,0],[w*.32,w*.24,w*.32])),mid]);return o}
 const PLANT={
   cushion:(M,r)=>{const o=[[DOME,M.clone().multiply(MX([0,0,0],[.22,.09,.2])),'#6f8f52'],[DOME,M.clone().multiply(MX([.06,0,.04],[.14,.08,.13])),'#7fa05e']];
     for(let k=0;k<7;k++){const a=r()*6.283,d=r()*.15;o.push([DOT,M.clone().multiply(MX([Math.cos(a)*d,.075+.012*(1-d/.15),Math.sin(a)*d],[.02,.016,.02])),r()<.6?'#f3b6c8':'#ffffff'])}return o},
@@ -902,29 +924,43 @@ const PLANT={
   rosette:(M,r)=>{const o=[];for(let k=0;k<7;k++){const a=k*.9;o.push([LEAF,M.clone().multiply(MX([Math.cos(a)*.06,.015,Math.sin(a)*.06],[.07,.016,.03],[0,-a,0])),'#a9b79a'])}
     for(let f=0;f<2;f++){const hx=(f-.5)*.05,hy=.1+f*.04;o.push([STEM,M.clone().multiply(MX([hx,hy/2,0],[.006,hy,.006])),'#9aa88c']);
       for(let k=0;k<6;k++){const a=k*1.047;o.push([DOT,M.clone().multiply(MX([hx+Math.cos(a)*.022,hy,Math.sin(a)*.022],[.02,.006,.011],[0,-a,0])),'#f4f2e8'])}o.push([DOT,M.clone().multiply(MX([hx,hy+.004,0],[.012,.01,.012])),'#e6c65a'])}return o},
+  // 高山上的花：細莖、兩片葉子、五到六片往外張開的花瓣和花心
+  poppy:(M,r)=>bloom(M,5,'#7fb0e8','#a9cdf5','#f4d35e',.34,.11),
+  daisy:(M,r)=>bloom(M,8,'#ffffff','#f3f0fb','#f2c14e',.24,.08),
+  pinkf:(M,r)=>bloom(M,5,'#f29bb8','#f8c1d2','#fff3c4',.28,.09),
   juniper:(M,r)=>[0,1,2,3].map(k=>[BLOB,M.clone().multiply(MX([Math.cos(k*1.7)*.16,.06+.03*(k%2),Math.sin(k*1.7)*.14],[.22,.13,.2],[0,k,0])),k%2?'#4f6b55':'#5c7b60'])};
-const PLANTS={rock:{cushion:40,grass:55,rosette:26,juniper:10},canyon:{cushion:26,grass:40,rosette:18,juniper:6},pine:{cushion:12,grass:30,rosette:8,juniper:26},meadow:{cushion:34,rosette:50,juniper:8}};
-function decoParts(h){const D=[],r=rng(h.id.length*977+13),stony=h.id==='rock'||h.id==='canyon';
+const PLANTS={rock:{cushion:40,grass:55,rosette:26,juniper:10},canyon:{cushion:26,grass:40,rosette:18,juniper:6},pine:{cushion:12,grass:30,rosette:8,juniper:26},meadow:{cushion:34,rosette:50,juniper:8,poppy:55,daisy:80,pinkf:55}};
+const GPL={},PLG={},SHRUB={};
+const shrubGeo=h=>SHRUB[h.id==='meadow'?'g':'s']||=bakeC(PLANT.juniper(MX([0,0,0],[1,1,1]),rng(3)));
+// 圍欄外的雪堤：一整圈連在一起，高低寬窄都有變化，到互動區的入口慢慢降下來
+function bermGeo(R0){const N=200,H=[[-1.15,-.05],[-.8,.45],[-.25,.95],[.3,1],[.85,.55],[1.5,-.05]],P=[],I=[];for(let i=0;i<N;i++){const a=i/N*6.283,ca=Math.cos(a),sa=Math.sin(a);let d=9;for(const p of PL)if(p.lock)d=Math.min(d,Math.hypot(ca*R0-p.x,sa*R0-p.z)-p.r);
+    const k=ssm(.6,2.6,d),h=(.42+.2*nz3(ca*4,sa*4,3)+.13*nz3(ca*11,sa*11,8))*k,w=.8+.25*nz3(ca*5,sa*5,12);H.forEach(([x,y],j)=>{const r=R0+x*w+.12*nz3(ca*14+j,sa*14,5);P.push(ca*r,y*h-.03,sa*r);if(j<H.length-1){const b=i*H.length+j,c=(i+1)%N*H.length+j;I.push(b,c,b+1,b+1,c,c+1)}})}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g}
+// 圍欄外的原野：從園區邊緣一路接到遠山腳下，有緩緩的起伏和深淺不一的草色或雪色。以前這裡是空的，直接看到天空的下半部
+function fieldGeo(h){const N=120,RS=[GR-.05,GR+1.6,GR+4,GR+8,GR+14,GR+22,48,60,78],P=[],I=[],mw=h.id==='meadow',a=new THREE.Color(h.gnd).multiplyScalar(mw?.93:.985),b=new THREE.Color(mw?'#a8c890':h.id==='pine'?'#d6e2dc':'#d3deec'),d=new THREE.Color(mw?'#c9c39a':'#ffffff');
+  RS.forEach((R,j)=>{for(let i=0;i<N;i++){const t=i/N*6.283,x=Math.cos(t)*R,z=Math.sin(t)*R;P.push(x,(j?-.06:-.01)+(j>1?(.12+Math.max(0,R-GR-14)*.03)*nz3(x*.13+j,1,z*.13):0),z);if(j){const p=(j-1)*N+i,q=(j-1)*N+(i+1)%N;I.push(p,q,p+N,q,q+N,p+N)}}});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return paint(g,(x,y,z,c)=>c.copy(a).lerp(b,.55*ssm(-.2,.7,nz3(x*.21,2,z*.21))).lerp(d,.35*ssm(.35,.8,nz3(x*.5+3,4,z*.5))))}
+function decoParts(h){for(const k in GPL)delete GPL[k];const D=[],r=rng(h.id.length*977+13),stony=h.id==='rock'||h.id==='canyon';
   const plant=(kind,x,y,z,s)=>D.push(...PLANT[kind](MX([x,y,z],[s,s,s],[0,r()*6.283,0]),r));
   PL.forEach((p,i)=>{if(!i||p.wall||p.lock==='stream')return;const lk=!!p.lock;
     // 草丘邊緣和腳下長一圈長短不一的草，看不出一刀切的圓邊
     if(h.id==='meadow'&&!lk)for(let k=0,n=Math.round(p.r*9);k<n;k++){const a=k/n*6.283+r()*.2,up=r()<.55,d=p.r+(up?-.12:.42)+r()*.12,s=.35+r()*.45;D.push([TUFT,MX([p.x+Math.cos(a)*d,up?p.y-.12:0,p.z+Math.sin(a)*d],[s,s*(.5+r()*.5),s],[0,r()*6,0]),['#7fb069','#8cc276','#a3d08a'][k%3]])}
     if(!stony||lk)return;
     // 背陰那一側（背對太陽）的岩台腳下，風吹積起來的雪堆
-    const sa=Math.atan2(-.4,-.9);for(let k=0;k<2;k++){const a=sa+(k-.5)*.9+(r()-.5)*.3,d=p.r*1.1;D.push([BANK,MX([p.x+Math.cos(a)*d,0,p.z+Math.sin(a)*d],[p.r*.32,.16+p.y*.08,p.r*.2],[0,-a,0]),'#f7fafd'])}
+    const sa=Math.atan2(-.4,-.9)+(r()-.5)*.4;D.push([bankGeo(p.r,.55+p.r*.16,.16+p.y*.16,i),MX([p.x,0,p.z],[1,1,1],[0,-sa,0]),'#f4f8fc']);
     // 碎石坡：越高的岩台腳下碎石越多，大部分堆在同一邊、越往外石頭越大
     const a0=i*2.3,n=6+Math.round(p.y*6);for(let k=0;k<n;k++){const fan=k<n*.7,a=fan?a0+(r()-.5)*1.8:r()*6.283,t=r(),d=p.r*1.13+t*(.2+p.y*.4),sz=.06+.11*t+r()*.05;
       const c=new THREE.Color(h.col[(i+k)%3]).multiplyScalar(.8+r()*.3);D.push([SHARD,MX([p.x+Math.cos(a)*d,sz*.3,p.z+Math.sin(a)*d],[sz*(1+r()*.5),sz*(.45+r()*.3),sz],[r(),r()*6,r()]),c])}
     // 岩縫裡長出來的小植物
     if(p.y>.6)for(let k=0;k<2+(p.y>1.5);k++){const a=r()*6.283,y=.25+r()*(p.y-.5),v=y/(p.y+.2),d=p.r*(1.04-.04*v)*1.01;plant(r()<.5?'cushion':'grass',p.x+Math.cos(a)*d,y,p.z+Math.sin(a)*d,.6+r()*.3)}});
   // 地面上的高山植物：避開岩台和互動區域
-  const want=PLANTS[h.id]||{};for(const kind in want)for(let k=0,t=0;k<want[kind]&&t<want[kind]*6;t++){const a=r()*6.283,d=1.5+Math.sqrt(r())*(GR-1.8),x=Math.cos(a)*d,z=Math.sin(a)*d;if(hi(x,z)!==0||nearArea(x,z,.7))continue;plant(kind,x,0,z,.7+r()*.6);k++}
+  const want=PLANTS[h.id]||{};for(const kind in want)for(let k=0,t=0;k<want[kind]&&t<want[kind]*6;t++){const a=r()*6.283,d=1.5+Math.sqrt(r())*(GR-1.8),x=Math.cos(a)*d,z=Math.sin(a)*d;if(hi(x,z)!==0||nearArea(x,z,.7))continue;const s=.7+r()*.6;(GPL[kind]||=[]).push([MX([x,0,z],[s,s,s],[0,r()*6.283,0]),x,z]);k++}
   // 圍欄外一圈雪堤，再外面是大大小小的岩峰，讓遠景有層次
-  const R0=GR+.4;if(h.ring==='snow')for(let i=0;i<38;i++){const a=i/38*6.283;if(nearArea(Math.cos(a)*R0,Math.sin(a)*R0,1))continue;D.push([BANK,MX([Math.cos(a)*R0,.1,Math.sin(a)*R0],[1.1,.45+Math.sin(i*3)*.15,.75],[0,-a,0]),'#ffffff'])}
+  const R0=GR+.4;if(h.ring==='snow')D.push([bermGeo(R0),MX([0,0,0],[1,1,1]),'#ffffff'])
 
   // 各場地外圍：樹墩林的木樁、花甸的花圈、霧谷的石柱、遠處的雪松
   if(h.ring==='log')for(let i=0;i<38;i++){const a=i/38*6.283;if(nearArea(Math.cos(a)*R0,Math.sin(a)*R0,1))continue;D.push([CYL,MX([Math.cos(a)*R0,.3,Math.sin(a)*R0],[.32,1.9,.32],[1.57,0,-a]),'#8a6a50'])}
-  if(h.ring==='flower')for(let i=0;i<70;i++){const a=i/70*6.283,d=R0+(i%3)*.5,x=Math.cos(a)*d,z=Math.sin(a)*d;if(nearArea(x,z,1))continue;D.push([BLOB,MX([x,.08,z],[.22,.12,.22]),['#f6b5c8','#fff2a8','#c9b8f2','#ffffff'][i%4]],[STEM,MX([x,0,z],[.03,.3,.03]),'#7fb069'])}
+  if(h.ring==='flower')for(let i=0;i<110;i++){const a=i/110*6.283+r()*.05,d=R0+r()*1.6,x=Math.cos(a)*d,z=Math.sin(a)*d,q=1.3+r()*.7;if(nearArea(x,z,1))continue;D.push(...PLANT[['poppy','daisy','pinkf'][i%3]](MX([x,0,z],[q,q,q],[r()*.2,r()*6,r()*.2]),r))}
   return D}
 // 窗外的景色：天空漸層、遠遠的雪山
 const WINM=new THREE.MeshBasicMaterial({map:cvs(128,(x,n)=>{const g=x.createLinearGradient(0,0,0,n);g.addColorStop(0,'#a9d2f0');g.addColorStop(1,'#eef6fb');x.fillStyle=g;x.fillRect(0,0,n,n);x.fillStyle='#dfe8f3';x.beginPath();x.moveTo(0,90);for(const[a,b]of[[24,52],[44,80],[72,40],[100,84],[128,60],[128,128],[0,128]])x.lineTo(a,b);x.fill();x.fillStyle='#ffffff';x.fillRect(0,104,n,24)})});WINM.map.colorSpace=THREE.SRGBColorSpace;
@@ -1006,7 +1042,7 @@ function bMount(h,mt){tpl('mount').then(t=>{if(!t||HAB!==h)return;const n=t.a.le
   for(let i=0;i<n;i++){const x=t.p[i*3],y=t.p[i*3+1],z=t.p[i*3+2],r=Math.hypot(x,z);c.copy(a).lerp(b,clamp((r-56)/62,0,1)).multiplyScalar((.82+.18*clamp(y/30,0,1))*(.55+.45*t.a[i]/255)).lerp(sn,t.s[i]/255*.95);C.set([c.r,c.g,c.b],i*3)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.p,3));g.setAttribute('normal',new THREE.BufferAttribute(t.n,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(t.i,1));g.computeBoundingSphere();
   mt.geometry.dispose();mt.geometry=g})}
-function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children[0];TERG.remove(o);o.traverse(x=>{if(x.geometry&&!GEOS.has(x.geometry)&&!CRAG.includes(x.geometry)&&![...TREEG.values()].includes(x.geometry)&&x.geometry!==PEB&&x.geometry!==TUFT)x.geometry.dispose();if(x.isInstancedMesh)x.dispose()})}TER.length=0;LOCKD.length=0;BOUL.length=0;
+function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children[0];TERG.remove(o);o.traverse(x=>{if(x.geometry&&!GEOS.has(x.geometry)&&!CRAG.includes(x.geometry)&&![...TREEG.values()].includes(x.geometry)&&x.geometry!==PEB&&x.geometry!==TUFT&&!NATK.has(x.geometry)&&!Object.values(PLG).includes(x.geometry)&&!Object.values(SHRUB).includes(x.geometry))x.geometry.dispose();if(x.isInstancedMesh)x.dispose()})}TER.length=0;LOCKD.length=0;BOUL.length=0;
   for(const p of PL)if(p.wall)p.x=1e3;  // 岩壁最後才放：原本的石頭、植物排法和烘好的陰影都不會變
   PLI.forEach((i,k)=>{const L=h.L?.[k];Object.assign(PL[i],L?{x:L[0]*WK,z:L[1]*WK,r:L[2]*WK,y:L[3]}:PL0[k])});
   const add=(...a)=>a.forEach(o=>TERG.add(o));
@@ -1015,7 +1051,7 @@ function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children
     const kind=lk||h.seg<14?'rock':h.seg===14?'stump':'grass',hex=lk?['#aeb6c4','#b9c0cc','#a5aebd'][i%3]:h.col[i%3];let col,cap;
     if(heat)[col,cap]=warmPad(p.r,p.y);
     else if(h.warm&&!lk){col=new THREE.Mesh(deckGeo(p.r,p.y,i),VTM);cap=new THREE.Mesh(new THREE.CylinderGeometry(p.r-.05,p.r-.05,.02,48),PLK(h.cap,Math.max(1,Math.round(p.r*.35))));cap.position.y=p.y-.005}
-    else{const[a,b]=ledge(p.r,p.y,kind,hex,i*1.7);col=new THREE.Mesh(a,kind==='stump'?VTM:ROCKM);cap=new THREE.Mesh(b,kind==='stump'?RINGM:p.lock==='stream'?TM('#8fd0ee'):SNM(h.cap,Math.max(2,Math.round(p.r))))}
+    else{const[a,b]=ledge(p.r,p.y,kind,hex,i*1.7);col=new THREE.Mesh(a,kind==='stump'?BARKM:ROCKM);cap=new THREE.Mesh(b,kind==='stump'?RINGM:p.lock==='stream'?TM('#8fd0ee'):SNM(h.cap,Math.max(2,Math.round(p.r))))}
     for(const o of[col,cap]){o.position.x=p.x;o.position.z=p.z;o.raycast=NORAY;add(o)}
     // 點地面、鏡頭避讓都用這個看不見的圓柱算：又快，又和雪豹走的範圍一致
     const hit=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r,p.y+.2,24),VTM);hit.position.set(p.x,(p.y-.2)/2,p.z);hit.visible=false;add(hit);TER.push(hit);
@@ -1030,19 +1066,21 @@ function buildTerrain(h){HAB=h;while(TERG.children.length){const o=TERG.children
   // 碎石、雪簷、雪堆、植物、岩峰、雪堤：園區裡分成四塊（鏡頭看不到的那塊就不畫），圍欄外的遠景一塊
   const B={};for(const d of decoParts(h)){const x=d[1].elements[12],z=d[1].elements[14],k=Math.hypot(x,z)>GR+1?'far':Math.floor((Math.atan2(z,x)+Math.PI)/1.5708);(B[k]||(B[k]=[])).push(d)}
   for(const k in B){const dm=new THREE.Mesh(bakeC(B[k]),VTM);dm.geometry.computeBoundingSphere();dm.raycast=NORAY;add(dm)}
+  // 地面植物：每種一個形狀擺很多棵；矮杜松用跟松樹一樣的針葉枝條
+  GRASS=[];for(const k in GPL){const L=GPL[k],g=k==='juniper'?shrubGeo(h):PLG[k]||=bakeC(PLANT[k](MX([0,0,0],[1,1,1]),rng(k.length*7))),im=new THREE.InstancedMesh(g,GRASSM,L.length);L.forEach(([m],i)=>im.setMatrixAt(i,m));im.raycast=NORAY;im.userData.o=L.map(([m,x,z],i)=>({i,x,z,m,on:true}));GRASS.push(im);add(im)}
   FARR=h.warm?[]:farRing(h);add(...FARR);
   calcEdges();const bl=h.warm?[]:boulders(h),rw=rockWall(h);ROOMW=[];if(h.warm)add(...house(h));
   // 地面：小石頭、草叢（花甸多、室內沒有）、雪岩坡多幾團小雪堆
-  if(!h.warm){add(scatter(PEB,140,r=>{const s=.06+r()*.12;return[[s,s*.6,s*1.2],s*.2,h.col[Math.floor(r()*3)]]}));
-    add(scatter(TUFT,h.id==='meadow'?260:h.id==='pine'?160:70,r=>{const s=.5+r()*.6;return[[s,s*(.6+r()*.5),s],0,h.id==='meadow'?['#7fb069','#8cc276','#a3d08a'][Math.floor(r()*3)]:['#9db08e','#b7c4a8','#c9d3bd'][Math.floor(r()*3)]]}));
-    if(h.id==='rock'||h.id==='pine')add(scatter(PEB,40,r=>{const s=.25+r()*.35;return[[s*1.6,s*.35,s],0,'#ffffff']}))}
+  if(!h.warm){add(scatter(PEB,140,r=>{const s=.06+r()*.12;return[[s,s*.6,s*1.2],s*.2,h.col[Math.floor(r()*3)]]},VTM));
+    add(scatter(TUFT,h.id==='meadow'?420:h.id==='pine'?160:70,r=>{const s=.5+r()*.6;return[[s,s*(.6+r()*.5),s],0,h.id==='meadow'?['#8fbf78','#9ecb86','#b4da9b'][Math.floor(r()*3)]:['#9db08e','#b7c4a8','#c9d3bd'][Math.floor(r()*3)]]}));
+    }
   if(!h.warm){const mt=new THREE.Mesh(mountGeo(h),VTM);mt.raycast=NORAY;add(mt);bMount(h,mt)}
   SC.fog.near=h.fog[0];SC.fog.far=h.fog[1];calcEdges();
   // 大石頭是在放岩壁之前排的（位置跟以前一樣）：剛好擋到岩壁起跳點的收起來，其他的照樣避開
   for(let i=BOUL.length;i--;){const b=BOUL[i];if(WALL.some(w=>Math.hypot(w.x-b.x,w.z-b.z)<w.r+b.R+.9)){b.im.setMatrixAt(b.j,_fm.copy(b.m).scale(_fv.setScalar(.001)));BOUL.splice(i,1)}else for(const e of EDGES.flat()){const c=offBoul(e,b.x,b.z,b.R);if(c.length)e.c=c}}
-  add(...bl,...rw)}
+  add(...bl,...rw);if(!h.warm){const f=new THREE.Mesh(fieldGeo(h),VTM);f.raycast=NORAY;add(f)}natSwap(h)}
 // 把岩壁放回位置，回傳要加進場景的東西：八座岩階、背後一整排岩峰、腳下的碎石。暖暖冬屋的天花板低，岩壁矮一點、不放岩峰
-function rockWall(h){const out=[],rd=rng(h.id.length*71+5),hex=h.id==='meadow'?'#a3aa9a':h.id==='pine'?'#a7a5a6':h.warm?'#b09a7c':h.col[0],cap=h.id==='meadow'||h.warm?h.cap:'#ffffff',c=new THREE.Color(),Q=[];
+function rockWall(h){const out=[],rd=rng(h.id.length*71+5),hex=h.id==='meadow'?'#a3aa9a':h.id==='pine'?'#a7a5a6':h.warm?'#b09a7c':h.col[0],cap=h.id==='meadow'||h.warm?h.cap:'#f8fbff',c=new THREE.Color(),Q=[];
   WALL.forEach((w,k)=>{const p=PL[W0+k];p.x=w.x;p.z=w.z;p.y=w.h*(h.warm?.62:1);const[a,b]=ledge(p.r,p.y,'rock',c.set(hex).multiplyScalar(.93+.1*(k%3)),k*2.3+4);
     for(const o of[new THREE.Mesh(a,ROCKM),new THREE.Mesh(b,h.warm?TM(cap):SNM(cap,2))]){o.position.set(p.x,0,p.z);o.raycast=NORAY;out.push(o)}
     const hit=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r,p.y+.2,24),VTM);hit.position.set(p.x,(p.y-.2)/2,p.z);hit.visible=false;out.push(hit);TER.push(hit);
@@ -1065,7 +1103,7 @@ function boulders(h){const rd=rng(h.id.length*53+3),I=[[],[],[],[]],c=new THREE.
     const v=Math.floor(rd()*4),H=(p.y-PL[pl].y)*(.45+rd()*.45),b={pl,x,z,R,on:1,v,j:I[v].length};want--;BOUL.push(b);I[v].push([MX([x,PL[pl].y-.05,z],[R,H/[1.5,2.3,1.9,2.8][v],R],[0,rd()*6.283,0]),c.set(hex||h.col[k%3]).clone()])}});
   return I.map((l,v)=>{if(!l.length)return null;const im=new THREE.InstancedMesh(CRAG[v],ROCKM,l.length);l.forEach(([m,c],i)=>{im.setMatrixAt(i,m);im.setColorAt(i,c)});im.raycast=NORAY;BOUL.forEach(b=>{if(b.v===v){b.im=im;b.m=l[b.j][0]}});return im}).filter(Boolean)}
 // 舊存檔的家具如果剛好放在石頭的位置，或擋住繞過房間的路，那顆石頭就收起來，家具不動
-function boulFit(){for(const b of BOUL){const on=![...FUR.values()].some(f=>f.d.pl===b.pl&&(Math.hypot(f.d.x-b.x,f.d.z-b.z)<b.R+(f.it.use==='room'?RW+2:frad(f)+.5)));if(on===!!b.on)continue;b.on=on?1:0;b.im.setMatrixAt(b.j,on?b.m:_fm.copy(b.m).scale(_fv.setScalar(.001)));b.im.instanceMatrix.needsUpdate=true}}
+function boulFit(){plantFit();for(const b of BOUL){const on=![...FUR.values()].some(f=>f.d.pl===b.pl&&(Math.hypot(f.d.x-b.x,f.d.z-b.z)<b.R+(f.it.use==='room'?RW+2:frad(f)+.5)));if(on===!!b.on)continue;b.on=on?1:0;b.im.setMatrixAt(b.j,on?b.m:_fm.copy(b.m).scale(_fv.setScalar(.001)));b.im.instanceMatrix.needsUpdate=true}}
 // 一個點最高站在哪一座岩台上
 function hi(x,z){let b=-1,y=-1;for(let i=0;i<PL.length;i++){const p=PL[i];if((x-p.x)**2+(z-p.z)**2<=p.r*p.r&&p.y>y){y=p.y;b=i}}return b}
 function walk0(i,x,z,mg=.4){const p=PL[i];return Math.hypot(x-p.x,z-p.z)<p.r-(i?mg:1.2)&&hi(x,z)===i}
@@ -1099,9 +1137,6 @@ function route(a,b,st){if(a===b)return[a];const prev=new Map([[a,-1]]),q=[a];
   while(q.length){const x=q.shift();for(const e of EDGES[x]){if(prev.has(e.to)||!canHop(e,st))continue;prev.set(e.to,x);
     if(e.to===b){const r=[b];let y=x;while(y!==-1){r.unshift(y);y=prev.get(y)}return r}q.push(e.to)}}return null}
 // ---------- Blender 精修檔的位置 ----------
-// 放在 claude.ai 上時，精修檔是另外上傳的資源，網址寫在 BKU；自己架站時就讀旁邊的 bake 資料夾
-const BKU=/*BKU*/{};
-function bku(f){return BKU[f]||'bake/'+f}
 
 // ---------- Blender 烘的地形接觸陰影 ----------
 // bake/world_場地.json（base64）：岩台和裝飾每個頂點被周圍擋住多少（0 全擋、255 沒擋），乘進頂點顏色
@@ -1115,10 +1150,24 @@ function worldAO(h,gnd){
     TERG.traverse(x=>{if(x.isMesh&&x.visible&&!x.isInstancedMesh&&!x.material.transparent)ms.push(x)});
     ms.forEach((x,k)=>{const e=at.get(k),c=x.geometry.attributes.color;if(!e||!c||c.count!==e[1]||x.userData.noao||shared.has(x.geometry))return;
       const a=new Uint8Array(buf,e[0],e[1]);
-      for(let i=0;i<c.count;i++){const f=.5+.5*a[i]/255;c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f)}
+      for(let i=0;i<c.count;i++){const f=.64+.36*a[i]/255;c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f)}
       c.needsUpdate=true})}).catch(()=>{});
   try{new THREE.TextureLoader().load(bku('ground_'+h.id+'.png'),t=>{if(HAB!==h)return;
     const m=gnd.material.clone();m.aoMap=t;m.aoMapIntensity=.55;gnd.material=[gnd.material,m,gnd.material]},undefined,()=>{})}catch{}}
+// ---------- 精緻的岩峰、松樹、矮松 ----------
+// bake/nature.json（產生程式 bl/nature.py、tree.py、nature_out.py）：形狀；crag_d.webp 紅色是岩石深淺、綠色是積雪（花甸是青苔）的位置；bough.webp 是一根一根針葉的枝條
+// 讀到以後換掉前面那些簡單的形狀，位置和大小都不變；讀不到就照舊
+const NATK=new Set(),NAT={},TOPC={value:new THREE.Color('#f1f6fc')};
+const CRAGM=new THREE.MeshToonMaterial({gradientMap:GRAD}),TREEM=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD,side:THREE.DoubleSide,alphaTest:.35,alphaToCoverage:true});TREEM.onBeforeCompile=thinLit;TREEM.color.setScalar(1.12);
+CRAGM.onBeforeCompile=s=>{s.uniforms.uTop=TOPC;s.fragmentShader='uniform vec3 uTop;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 rk=texture2D(map,vMapUv);diffuseColor.rgb*=rk.r;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uTop,rk.g);')};
+async function natLoad(){try{const L=new THREE.TextureLoader(),tex=async(f,c)=>{const t=await L.loadAsync(bku(f));t.anisotropy=4;if(c)t.colorSpace=THREE.SRGBColorSpace;return t};
+  const[j,d,n,b]=await Promise.all([fetch(bku('nature.json')).then(r=>r.json()),tex('crag_d.webp'),tex('crag_n.webp'),tex('bough.webp',1)]);
+    CRAGM.map=d;CRAGM.normalMap=n;TREEM.map=b;for(const k in j){const o=j[k],A=(q,T)=>new T(Uint8Array.from(atob(o[q]),c=>c.charCodeAt(0)).buffer),g=new THREE.BufferGeometry(),c=A('c',Uint8Array),C=new Uint8Array(c.length*3);c.forEach((x,i)=>C.fill(x,i*3,i*3+3));
+      g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(A('p',Int16Array),x=>x/32767*o.s),3));g.setAttribute('normal',new THREE.BufferAttribute(A('n',Int8Array),3,true));g.setAttribute('uv',new THREE.BufferAttribute(A('u',Uint16Array),2,true));g.setAttribute('color',new THREE.BufferAttribute(C,3,true));g.setIndex(new THREE.BufferAttribute(A('i',Uint16Array),1));NAT[k]=g;NATK.add(g)}
+    natSwap(HAB)}catch{}}
+function natSwap(h){if(!NAT.crag0)return;TOPC.value.set(h.id==='meadow'?'#86ab6e':'#f1f6fc');const M=new Map();CRAG.forEach((g,i)=>M.set(g,[NAT['crag'+i],CRAGM]));for(const[k,g]of TREEG)M.set(g,[NAT['tree'+k[0]+(k.endsWith('#ffffff')?'s':'g')],TREEM]);for(const k in SHRUB)M.set(SHRUB[k],[NAT['shrub'+k],TREEM]);
+  SC.traverse(o=>{const x=o.isMesh&&M.get(o.geometry);if(x){o.geometry=x[0];o.material=x[1]}})}
+natLoad();
 buildTerrain(HABS[0]);
 
 // ---------- 雪、星星 ----------
@@ -1684,16 +1733,16 @@ const VOLS=[[0,'關'],[.3,'小'],[.6,'中'],[1,'大']];
 // k 音效名稱、pitch 音高倍數（小豹高、大隻低）、v 音量倍數（離鏡頭遠就小聲）
 // 震動：設定裡可以關；iPhone 的 Safari 沒有網頁震動，呼叫了也不會怎樣
 const buzz=p=>{if(S.hap!==0)navigator.vibrate?.(p)};
-// 真實錄音 bake/calls.json（產生程式 snd/calls.py）：c 是每種叫聲有哪幾段 [開始秒, 長度, 音高 Hz]，b 是一整條 mp3。第一次出聲才下載，還沒好或讀不到就用下面合成的
-// 目前是獵豹（呼嚕、低吼、哈氣）和家貓（喵）代替；噗噗聲和發情長叫還沒有能放進來的錄音
+// 真實錄音 bake/calls.json（產生程式 snd/calls.py）：c 是每種叫聲有哪幾段 [開始秒, 長度]，b 是一整條 mp3。第一次出聲才下載，還沒好或讀不到就用下面合成的
+// 喵、噗噗聲、長叫、低吼、哈氣都是真的雪豹（柏林動物聲音檔案庫，CC BY-SA 3.0 DE）；只有呼嚕找不到雪豹的錄音，用獵豹代替
 const REC={};
 function recLoad(){fetch(bku('calls.json')).then(r=>r.ok?r.json():null).then(async j=>{if(!j)return;
   REC.b=await AC.decodeAudioData(Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer);REC.c=j.c}).catch(()=>{})}
-// 放一段：不連續放同一段；喵用快慢把音高調到這隻雪豹的高低（家貓的喵放慢就是大貓的聲音），低吼和哈氣只跟著體型變一點，呼嚕保持每秒 24 下
-function rec(k,pitch,v,t0=0){const L=REC.c?.[k];if(!L)return false;const i=REC[k]=(L.length>1&&REC[k]!=null?REC[k]+1+Math.floor(Math.random()*(L.length-1)):Math.floor(Math.random()*L.length))%L.length,[o,d,f]=L[i];
-  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=REC.b;s.playbackRate.value=f?400*pitch/f:k==='purr'?1:Math.sqrt(pitch);g.gain.value=v*RECV[k];s.connect(g).connect(MG);s.start(AC.currentTime+t0,o-.03,d+.06);return true}
+// 放一段：不連續放同一段。錄的是成年雪豹，成豹照原來的快慢放；寶寶放快一點，聲音就變高變短，低吼、哈氣、噗噗聲變得少一些，呼嚕保持每秒 24 下
+function rec(k,pitch,v,t0=0){const L=REC.c?.[k];if(!L)return false;const i=REC[k]=(L.length>1&&REC[k]!=null?REC[k]+1+Math.floor(Math.random()*(L.length-1)):Math.floor(Math.random()*L.length))%L.length,[o,d]=L[i];
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=REC.b;s.playbackRate.value=k==='purr'?1:pitch**(k==='mew'||k==='yowl'?.75:.5);g.gain.value=v*RECV[k];s.connect(g).connect(MG);s.start(AC.currentTime+t0,o-.03,d+.06);return true}
 // 每種錄音的大小聲：跟原本合成的一樣響；只有呼嚕放大一點，因為原本小到手機喇叭聽不見
-const RECV={mew:.13,mewlo:.05,purr:.1,growl:.22,hiss:.26};
+const RECV={mew:.13,mewlo:.05,yowl:.19,chuff:.12,chuffcub:.12,purr:.1,growl:.15,hiss:.23};
 function sfx(k,pitch=1,v=1){if(S.mute||!S.vol||!acx())return;
   const a=AC,now=a.currentTime;if(LASTS[k]&&now-LASTS[k]<.3)return;LASTS[k]=now;MG.gain.value=S.vol;
   const J=(x,j=.08)=>x*(1+(Math.random()-.5)*2*j);pitch=J(pitch,.05);  // 每次叫都有一點點不一樣
@@ -1712,7 +1761,9 @@ function sfx(k,pitch=1,v=1){if(S.mute||!S.vol||!acx())return;
     o.type='sawtooth';at(o.frequency,f0,pitch);lf.frequency.value=J(31,.2);lg.gain.value=f0[0]*pitch*.007;lf.connect(lg).connect(o.frequency);n.buffer=sfx.nb;ng.gain.value=br;n.connect(ng);at(g.gain,amp,vv*v);
     for(const[fq,am,q]of F){const fl=a.createBiquadFilter(),fg=a.createGain();fl.type='bandpass';fl.Q.value=q;at(fl.frequency,fq,Math.sqrt(pitch));at(fg.gain,am);o.connect(fl);ng.connect(fl);fl.connect(fg).connect(g)}
     g.connect(MG);for(const x of[o,lf])x.start(t1),x.stop(t1+d+.02);n.start(t1,Math.random(),d+.02)};
-  if(k==='snarl'?rec('hiss',pitch,v*.7)&&rec('growl',pitch,v,.25):rec(k,pitch,v))return;
+  // 噗噗聲：回應別隻的也用同一種；寶寶（聲音高的）用半大公豹撒嬌的那段
+  const rk=k.startsWith('chuff')?pitch>1.4?'chuffcub':'chuff':k;
+  if(k==='snarl'?rec('hiss',pitch,v*.7)&&rec('growl',pitch,v,.25):rec(rk,pitch,v))return;
   switch(k){
     case'chime':tone(880,.4,'sine',.12);tone(1320,.5,'sine',.08,.08);break;
     case'buy':tone(660,.12,'triangle',.12);tone(990,.25,'triangle',.12,.1);break;
@@ -1900,6 +1951,25 @@ function restage(r){r.st=stage(r.l);sizeUp(r.rig,r.st);r.tag.textContent=r.l.nam
 function despawn(id){const r=LEO.get(id);if(!r)return;leoGrp.remove(r.rig.root);SC.remove(r.rig.sh);r.rig.dispose();r.tag.remove();LEO.delete(id)}
 function spawnF(d){const it=FI[d.item];if(!it)return;const g=it.b();g.updateMatrix();g.userData.m0=g.matrix.clone().invert();g.position.set(d.x,PL[d.pl].y,d.z);g.rotation.y=d.ry||0;furTex(g);if(it.tint&&d.c&&d.c!==it.tint[0])g.traverse(o=>{if(o.userData.c0===it.tint[0])o.material=TXM(d.c)});  // 有換過顏色就照存檔的顏色上色
   g.traverse(o=>{o.userData.fid=d.id});furGrp.add(g);const fu={d,g,it,born:performance.now()};FUR.set(d.id,fu);roomF(fu);if(it.use==='toilet')dirtShow(d);bakeOn(fu);boulFit()}
+// ---------- 立鏡的倒影 ----------
+// 從鏡子背後對稱的位置往外看，視野剛好是鏡面那個框，拍成一張小圖貼在鏡面上。先畫在畫布角落再複製，不用多編譯一套材質
+// 只管離鏡頭最近的一面；一秒 12 次，遠一點、背對鏡頭或不在畫面裡就不拍。省電畫質維持原本畫上去的反光
+const MIRW=170,MIRH=320,MIRT=new THREE.FramebufferTexture(MIRW,MIRH),MCAM=new THREE.PerspectiveCamera(),_mx=new THREE.Vector3(),_my=new THREE.Vector3(),_mz=new THREE.Vector3(),_mc=new THREE.Vector3(),_me=new THREE.Vector3();
+MCAM.matrixAutoUpdate=false;
+const MIR=(()=>{const sh=new THREE.Shape(),e=2.6;for(let i=0;i<48;i++){const a=i/48*6.283,k=.96/(Math.abs(Math.sin(a))**e+Math.abs(Math.cos(a))**e)**(1/e);sh[i?'lineTo':'moveTo'](.33*Math.sin(a)*k,.62*Math.cos(a)*k)}
+  const g=new THREE.ShapeGeometry(sh),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5-p.getX(i)/.66,.5+p.getY(i)/1.24);
+  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{map:{value:MIRT}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D map;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(map,u).rgb*vec3(.92,.96,.98)+.035,1.);}'}));
+  m.matrixAutoUpdate=false;m.visible=false;m.raycast=()=>{};SC.add(m);return m})(),MIRL=new THREE.Matrix4().makeRotationX(.12).setPosition(0,.8,0).multiply(new THREE.Matrix4().makeTranslation(0,0,.022));
+let mirAt=null,mirDt=0;
+function mirTick(dt){mirDt+=dt;let f=null,d=14;const r=R.getPixelRatio(),sz=R.getSize(new THREE.Vector2());if(!LOW&&sz.y*r>=MIRH)for(const q of FUR.values())if(q.d.item==='mirror'){const e=CAM.position.distanceTo(q.g.position);if(e<d)d=e,f=q}
+  MIR.visible=!!f;if(!f){mirAt=null;return}
+  f.g.updateMatrixWorld();MIR.matrix.multiplyMatrices(f.g.matrixWorld,MIRL);MIR.matrixWorldNeedsUpdate=MCAM.matrixWorldNeedsUpdate=true;MIR.matrix.extractBasis(_mx,_my,_mz);_mc.setFromMatrixPosition(MIR.matrix);const k=_mx.length();_mx.normalize();_my.normalize();_mz.normalize();
+  _me.copy(CAM.position).sub(_mc);CAM.updateMatrixWorld();const n=_me.dot(_mz),v=_mc.clone().project(CAM);if(n<.15||v.z>1||Math.abs(v.x)>1.3||Math.abs(v.y)>1.4||(mirAt===f&&mirDt<(d<7?.08:.25)))return;mirAt=f;mirDt=0;
+  _me.addScaledVector(_mz,-2*n);const ex=-_me.dot(_mx),ey=_me.dot(_my),w=.33*k,h=.62*k;
+  MCAM.projectionMatrix.makePerspective(-w-ex,w-ex,h-ey,-h-ey,n,n+16);MCAM.projectionMatrixInverse.copy(MCAM.projectionMatrix).invert();
+  MCAM.matrix.makeBasis(_mx.negate(),_my,_mz.negate()).setPosition(_me.add(_mc));
+  const ac=R.shadowMap.autoUpdate;f.g.visible=MIR.visible=false;R.shadowMap.autoUpdate=false;R.setViewport(0,0,MIRW/r,MIRH/r);R.setScissor(0,0,MIRW/r,MIRH/r);R.setScissorTest(true);R.render(SC,MCAM);
+  R.copyFramebufferToTexture(new THREE.Vector2(),MIRT);R.setScissorTest(false);R.setViewport(0,0,sz.x,sz.y);R.shadowMap.autoUpdate=ac;f.g.visible=MIR.visible=true}
 // ---------- Blender 精修家具 ----------
 // 每件家具有一個 Blender 烘好的模型（bake/編號.glb）：零件接縫圓滑、陰影和紋理細節烤進貼圖、看不到的面刪掉。
 // 載入成功就蓋上去；原本的零件留著管碰撞、點擊和拖曳，只是不畫出來。會動、會發光、透明、有名字的零件照舊用原本的。
@@ -1956,6 +2026,9 @@ function furnSw(g,c,t0,tc){if(!c.sw)return;const sw=g.userData.sw,rf=g.userData.
   const old=[];(sw||g).traverse(o=>{if(o.isMesh&&(sw||o.userData.mv)&&o.material!==OUT)old.push(o)});for(const o of old){o.material=BKH;for(const k of o.children)if(k.material===OUT)k.visible=false}
   const me=furnMesh(c.sw,t0,tc);me.raycast=me.children[0].raycast=NORAY;me.userData.deco=me.children[0].userData.deco=1;if(sw)me.position.copy(sw.position).negate();(sw||g).add(me)}
 const furnMesh=(c,t0,tc)=>{const me=new THREE.Mesh(c.geo,c.g.map(q=>cloMat(tc&&q[2]===t0?[q[0],q[1],tc,...q.slice(3)]:q)));me.add(new THREE.Mesh(c.geo,OUTH));return me};
+// 食物（f_）和撿回來的小東西（g_）的精緻版 bake/furn_food.json：第一次用到才下載，好了就蓋上去，簡單的形狀只留著給點擊用
+function fine(k,g){furnPack('food').then(P=>{const c=FCL[k]||=furnGeo(P?.[k]);if(!c)return;for(const o of bakedParts(g)){o.material=BKH;for(const q of o.children)if(q.material===OUT)q.visible=false}
+  const me=furnMesh(c);me.raycast=me.children[0].raycast=NORAY;me.children[0].visible=!/feather|leaf|twig|flower/.test(k);g.add(me)});return g}  // 細薄的東西不描邊，不然只看得到邊線
 function bakeOn(fu){const{g,it,d}=fu,m0=g.userData.m0;if(!bakedParts(g).length)return;
   bakeGet(d.item).then(ps=>{if(!ps||FUR.get(d.id)!==fu)return;
     const bk=new THREE.Group(),tc=it.tint&&d.c&&d.c!==it.tint[0]?d.c:null;
@@ -2477,7 +2550,7 @@ const B={
  chuff(r){return B.greet(r)},
  // 冬末（1 到 3 月）發情期，成年母豹傍晚偶爾長叫；附近的成年豹（多半是公豹）會回應（雪豹資料）
  // 錄音裡是三聲一組、每聲開頭相隔 1.8 到 2 秒；附近的成豹等三聲都叫完再回應
- yowl(r){act(r,'yowl',5.6,{snd:'yowl',si:1.9,log:'yowl',fn:()=>{const o=others(r,o=>o.st.i===3&&!asleep(o)).sort((a,b)=>(b.l.sex==='♂')-(a.l.sex==='♂'))[0];
+ yowl(r){act(r,'yowl',5.6,{snd:'yowl',si:2.8,log:'yowl',fn:()=>{const o=others(r,o=>o.st.i===3&&!asleep(o)).sort((a,b)=>(b.l.sex==='♂')-(a.l.sex==='♂'))[0];
    if(o)setTimeout(()=>{if(LEO.has(o.l.id)&&interrupt(o,[{k:'do',a:o.l.sex==='♂'?'yowl':'watch',d:3,face:r,snd:o.l.sex==='♂'?'yowl':'chuff'}]))logEv(o.l,'play','yowl')},5800)}});return true},
  // 配對後的幾天：兩隻黏在一起，互相噴鼻子、磨臉、追著玩，晚上靠在一起睡（雪豹資料：一起待 1 到 8 天）
  court(r){const c=r.l.court,o=LEO.get(c.a===r.l.id?c.b:c.a);if(!o||asleep(o)||o.gone)return false;
@@ -2585,11 +2658,11 @@ const GIFTM=new Map();
 // 下雪天比較常撿到雪球、冰；其他照權重抽
 function pickGift(){const wx=WX(),ks=Object.keys(GIFT);let s=ks.reduce((t,k)=>t+GIFT[k].w*(wx==='snow'&&GIFT[k].fade==='melt'?3:1),0)*Math.random();for(const k of ks){s-=GIFT[k].w*(wx==='snow'&&GIFT[k].fade==='melt'?3:1);if(s<=0)return k}return'pine'}
 // 叼在嘴裡：掛在頭上嘴巴的位置
-function carryOn(r,k){if(r.carry)return;const g=GIFT[k].b();g.position.set(0,-.38,.42);g.scale.setScalar(1/(r.st.h||1));r.rig.head.add(g);r.carry={k,g}}
+function carryOn(r,k){if(r.carry)return;const g=fine('g_'+k,GIFT[k].b());g.position.set(0,-.38,.42);g.scale.setScalar(1/(r.st.h||1));r.rig.head.add(g);r.carry={k,g}}
 function dropGift(r){const c=r.carry;if(!c)return;r.rig.head.remove(c.g);r.carry=null;if(S.gifts.length>=6)return;
   const o={id:uid(),k:c.k,x:r.x+Math.sin(r.hd||0)*.5*r.st.s,z:r.z+Math.cos(r.hd||0)*.5*r.st.s,pl:r.pl,by:r.l.id,t:Date.now()};if(!walkable(o.pl,o.x,o.z,0)){o.x=r.x;o.z=r.z}
   S.gifts.push(o);spawnGift(o);r.l.giftT=Date.now();r.l.giftK=c.k;(S.gotGifts||={})[c.k]=(S.gotGifts[c.k]||0)+1;logEv(r.l,'gift',GIFT[c.k].n);sfx('pop');say(r,'🎁');save()}
-function spawnGift(o){const it=GIFT[o.k];if(!it)return;const g=it.b();g.position.set(o.x,PL[o.pl].y,o.z);g.rotation.y=hash(o.id)*6.28;g.traverse(x=>{x.userData.gid=o.id});furGrp.add(g);GIFTM.set(o.id,{o,g,wob:0})}
+function spawnGift(o){const it=GIFT[o.k];if(!it)return;const g=fine('g_'+o.k,it.b());g.position.set(o.x,PL[o.pl].y,o.z);g.rotation.y=hash(o.id)*6.28;g.traverse(x=>{x.userData.gid=o.id});furGrp.add(g);GIFTM.set(o.id,{o,g,wob:0})}
 // 每一幀：被拍會晃；最後 15% 的時間開始消失，到時間就收掉（算進「撿過的東西」紀錄）
 function giftTick(dt,T){const now=Date.now();for(const[id,x]of GIFTM){const it=GIFT[x.o.k],a=(now-x.o.t)/(it.life*36e5),g=x.g;
   if(x.wob){x.wob=Math.max(0,x.wob-dt);g.rotation.z=Math.sin(T*12)*.3*x.wob}
@@ -3809,18 +3882,19 @@ const FOODM={milk:()=>grp(m('c','#ffffff',[.1,.3,.1],[0,.15,0]),m('k','#f29bb5',
   popsicle:()=>grp(m('c','#c94a5a',[.16,.5,.16],[0,.25,0]),m('c','#e9d8b8',[.03,.2,.03],[0,.55,0])),
   hang:()=>grp(m('c','#a07a5a',[.05,1.9,.05],[-.35,.95,0]),m('b','#a07a5a',[.5,.05,.05],[-.12,1.88,0]),m('c','#6b5a70',[.01,.4,.01],[.1,1.65,0]),m('s','#c96a6a',[.16,.2,.14],[.1,1.38,0])),
   scentbox:()=>grp(m('b','#d9b38a',[.5,.36,.4],[0,.18,0]),m('s','#c98a5a',[.08,.08,.08],[0,.4,0]))};
+const foodG=id=>fine('f_'+id,FOODM[id]());
 function eatAnim(r,id,fd){const l=r.l,cub=r.st.i<=1,md=mood(l,r),slow=cub?1.25:1,far=id==='prey'?1.7:id==='hang'?.55:.8,a=r.hd;
   let k=far*r.st.s;while(k>.3&&!walkable(r.pl,r.x+Math.sin(a)*k,r.z+Math.cos(a)*k,.1))k-=.2;  // 靠邊時食物放近一點
   const x=r.x+Math.sin(a)*k,z=r.z+Math.cos(a)*k;
-  const g=FOODM[id]();g.position.set(x,r.y,z);g.rotation.y=a;SC.add(g);const f={face:{x,z}},bite=k=>()=>{g.scale.setScalar(Math.max(.05,k));sfx('crunch',cub?1.3:1)};
+  const g=foodG(id);g.position.set(x,r.y,z);g.rotation.y=a;SC.add(g);const f={face:{x,z}},bite=k=>()=>{g.scale.setScalar(Math.max(.05,k));sfx('crunch',cub?1.3:1)};
   const st=[],D=(a,d,x={})=>st.push({k:'do',a,d:d*slow,...f,...x}),gone=()=>SC.remove(g);
-  if(['chick','horse','prey','bone','icemeat','popsicle'].includes(id)){g.visible=false;handGo(r,{x,y:r.y+.12,z},[['place',1.1]],FOODM[id](),()=>g.visible=true)}  // 飼養員用手把食物放到牠面前
+  if(['chick','horse','prey','bone','icemeat','popsicle'].includes(id)){g.visible=false;handGo(r,{x,y:r.y+.12,z},[['place',1.1]],foodG(id),()=>g.visible=true)}  // 飼養員用手把食物放到牠面前
   if(cub)D('mew',1,{snd:'mew'});
   // 護食：心情不好、旁邊又有別隻，就先對牠哈氣
   const nb=others(r,o=>o.pl===r.pl&&dist(o,r)<2.5);if(nb.length&&(md==='annoyed'||l.n.full<25)&&r.st.i>=2)st.push({k:'do',a:'crouch',d:1,face:nb[0],snd:'growl'},...(dist(nb[0],r)<1.4?[{k:'do',a:'hiss',d:.8,face:nb[0],snd:'hiss'}]:[]));
   if(md!=='hungry')D('sniff',1);
   switch(id){
-   case'milk':g.visible=false;D('knead',3,{snd:'purr',si:2,fn:()=>{bite(.6)();handGo(r,'mouth',[['bottle',5]],FOODM.milk())}});  // 飼養員拿著奶瓶餵，寶寶邊喝邊踩踩
+   case'milk':g.visible=false;D('knead',3,{snd:'purr',si:2,fn:()=>{bite(.6)();handGo(r,'mouth',[['bottle',5]],foodG('milk'))}});  // 飼養員拿著奶瓶餵，寶寶邊喝邊踩踩
     D('knead',2,{fn:bite(.2)});D('blep',1,{fn:gone});D('roll',2.5);D('sleep',8);break;
    case'chick':D('crouch',.7);D('eat',2,{fn:bite(.6)});D('tear',1.2);D('eat',2,{fn:bite(.25)});D('blep',1,{fn:gone});D('groom',3);break;
    case'horse':D('crouch',.6);D('feast',3,{fn:bite(.7)});D('tear',1.2);D('feast',3,{fn:bite(.35)});D('tear',1);D('feast',2,{fn:bite(.1)});D('blep',1.2,{fn:gone});D('groom',4);D('lounge',10);break;  // 趴著用臼齒側咬
@@ -4514,7 +4588,7 @@ function render3d(){R.render(SC,CAM)}
 function frame(now){requestAnimationFrame(frame);const rt=(now-last)/1000,dt=clamp(rt,0,.05);last=now;if(document.hidden)return;T+=dt;
   for(const r of LEO.values())tickLeo(r,dt,T);collide(dt);for(const r of LEO.values())if(r.rig){r.rig.root.position.x=r.x;r.rig.root.position.z=r.z;r.rig.sh.position.x=r.x;r.rig.sh.position.z=r.z}  // 推開以後的位置這一幀就畫出來
   handTick(dt,T);
-  furTick(dt,T);momTick(dt);shadowTick(dt);visTick(dt,T);ambTick(dt,T);snowTick(dt);envTick(dt);updCam(dt);render3d();tagTick();voiceTick(dt);giftTick(dt,T);if(TAB==='leo')ttTick(T);
+  furTick(dt,T);momTick(dt);shadowTick(dt);visTick(dt,T);ambTick(dt,T);snowTick(dt);envTick(dt);updCam(dt);mirTick(dt);render3d();tagTick();voiceTick(dt);giftTick(dt,T);if(TAB==='leo')ttTick(T);
   // 用真正經過的時間算，卡頓的那一格也算進去；FMAX 是這一秒裡最慢的一格
   fpsN++;fpsT+=rt;FMAX=Math.max(FMAX,rt);if(fpsT>=1){FPS=Math.round(fpsN/fpsT);FLOG.push([FPS,Math.round(1/FMAX)]);if(FLOG.length>10)FLOG.shift();FMAX=fpsN=fpsT=0;fpsHud();if(FPS<(HQ?20:28)&&!LOW){if(++slow>=4){slow=0;setQ(HQ?'std':'low',true)}}else slow=0;if(S.fpsOn)envT=9}
   simT+=dt;if(simT>=1){const w=S.walk;if(w?.spd){w.acc=(w.acc||0)+w.spd*simT;const n=Math.floor(w.acc);w.acc-=n;addSteps(n,'walk')}simT=0;
@@ -4807,8 +4881,8 @@ document.addEventListener('input',ev=>{if(ev.target.id!=='bgv')return;S.bgv=ev.t
 const CREDITS=[
  ['製作',['企劃、試玩和所有點子：這個遊戲的主人','程式、3D 模型、動畫、音效、音樂和文字：Claude（Anthropic 的 AI 助理）']],
  ['程式庫和字型',['three.js 0.160.0（3D 繪圖，含鏡頭控制 OrbitControls）：MIT 授權','粉圓體 Huninn（字型，透過 Google Fonts 載入）：SIL Open Font License 1.1','App 版 Capacitor 9（把網頁包成 App）：MIT 授權','App 版 Android Health Connect 用戶端程式庫、Kotlin 協程程式庫：Apache 2.0 授權','App 版 iPhone 步數：系統內建的 HealthKit，不是另外附的程式庫']],
- ['音樂和音效',['背景音樂 12 首：'+BGM.map(b=>'「'+b[0]+'」').join('、')+'。全部是遊戲裡即時合成的原創曲，沒有用任何外部音樂檔','雪豹的呼嚕、低吼、哈氣：獵豹的真實錄音代替。Smirnova D.S. 等人，PLOS ONE 2016，doi.org/10.1371/journal.pone.0158546 的 S1 音檔，CC BY 4.0（creativecommons.org/licenses/by/4.0），有剪輯、去雜音、調音量和音高',
-  '雪豹的喵：家貓的真實錄音，調成雪豹的高低。freesound 的 peridactyloptrix、temawas、Jeanine2012（CC0），取自 ESC-50 資料集','雪豹的噗噗聲、發情長叫和其他音效：遊戲裡即時合成。叫聲的節奏和音高參考下面的叫聲研究']],
+ ['音樂和音效',['背景音樂 12 首：'+BGM.map(b=>'「'+b[0]+'」').join('、')+'。全部是遊戲裡即時合成的原創曲，沒有用任何外部音樂檔','雪豹的喵、噗噗聲、長叫、低吼、哈氣：真的雪豹。錄音 Günter Tembrock，1962–1974 年在柏林動物公園（Tierpark Berlin）；柏林自然史博物館動物聲音檔案庫（Tierstimmenarchiv, Museum für Naturkunde Berlin）編號 S_754_2、S_776_4、S_796_2、S_1193_1、S_1329_5，CC BY-SA 3.0 DE（creativecommons.org/licenses/by-sa/3.0/de）。有剪輯、去雜音、調音量，寶寶的聲音放快；剪好的叫聲檔 bake/calls.json 也用同一個授權分享',
+  '雪豹的呼嚕：找不到雪豹的錄音，用獵豹代替。Smirnova D.S. 等人，PLOS ONE 2016，doi.org/10.1371/journal.pone.0158546 的 S1 音檔，CC BY 4.0（creativecommons.org/licenses/by/4.0），有剪輯、去雜音、調音量','其他音效：遊戲裡即時合成。叫聲的節奏和音高參考下面的叫聲研究']],
  ['美術',['雪豹、家具、場景、衣服、明信片：造型都是自己做的','岩石、雪地、布料、木頭、皮革、稻草表面的細節：Poly Haven 的掃描貼圖（CC0，放棄著作權，可自由使用）','訪客 '+VIS.length+' 位：'+VIS.map(v=>v.n+'（'+v.sp+'）').join('、')+'。全部是原創的Q版造型','畫風參考：主人提供的一張圖庫插圖，只參考風格，遊戲裡沒有放這張圖','表情參考：Wikimedia Commons 上公開授權的動物園雪豹照片（路易斯維爾、蘇黎世、卡爾斯魯厄動物園），只用來描述表情，遊戲裡沒有放照片']],
  ['研究資料（只取事實、用自己的話寫，沒有收錄原文）',['行為：瑞典 Kolmården 動物園雪豹行為研究、野外雪豹標記行為研究、Snow Leopard Trust 的行為和母子說明、Tanganyika Wildlife Park、Akron Zoo、Granby Zoo 的豐富化介紹、Taronga 動物園香氛豐富化報導',
    '餵食和健康：北美動物園雪豹飲食研究（Translational Animal Science）、Nutrition Advisory Group 資料、舊金山動物園導覽資料、Woodland Park Zoo 部落格、歐洲動物園雪豹健康調查（Frontiers in Veterinary Science）、印度野外雪豹麻醉研究、印度圈養花豹血液參考值、Journal of Zoo and Aquarium Research、Cheyenne Mountain Zoo 部落格、AVMA 新聞',
